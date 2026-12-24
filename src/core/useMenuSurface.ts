@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react"
 import { useClampedPlacement, type ClampedPoint } from "./useClampedPlacement"
+import { useLeave } from "./useLeave"
 
 /**
  * The behaviour every pop-up menu in this library shares: where it opens, how
@@ -86,6 +87,7 @@ export function useMenuSurface(
   { position, onDismiss, returnFocusTo }: MenuSurfaceOptions,
 ): ClampedPoint {
   const placement = useClampedPlacement(ref, position)
+  useLeave(ref)
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {

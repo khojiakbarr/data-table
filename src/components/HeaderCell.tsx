@@ -566,8 +566,8 @@ function SortIcon({ direction }: { direction: false | "asc" | "desc" }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {direction !== "desc" ? <path d="M3 5 L6 2 L9 5" /> : null}
-      {direction !== "asc" ? <path d="M3 7 L6 10 L9 7" /> : null}
+      <path d="M3 5 L6 2 L9 5" data-off={direction === "desc" ? "" : undefined} />
+      <path d="M3 7 L6 10 L9 7" data-off={direction === "asc" ? "" : undefined} />
     </svg>
   )
 }

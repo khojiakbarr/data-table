@@ -47,6 +47,11 @@ const INHERITED_TOKENS = [
   "--dt-card-radius",
   "--dt-card-gap",
   "--dt-card-padding",
+  "--dt-motion-fast",
+  "--dt-motion",
+  "--dt-ease",
+  "--dt-ease-leave",
+  "--dt-travel",
   "--dt-card-skeleton-pill-height",
   "--dt-card-skeleton-action-size",
   "--dt-card-skeleton-avatar-size",
@@ -184,7 +189,7 @@ describe("base stylesheet token extraction", () => {
   // preset tests below passing vacuously with an empty token list.
   it("finds the base tokens", () => {
     expect(baseTokens.length).toBeGreaterThan(0)
-    expect(new Set(baseTokens).size).toBe(56)
+    expect(new Set(baseTokens).size).toBe(63)
   })
 
   it("matches digit-suffixed token names", () => {

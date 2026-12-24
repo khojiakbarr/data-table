@@ -1064,8 +1064,8 @@ button does not have to reach back into the instance.
 
 The bar appears once, when the first row is ticked, and goes once, when the
 last is unticked — it does not come and go as the count changes, so the table
-is not pushed down and back on every click. Its entrance animates `transform`
-and `opacity` only, and stops animating under `prefers-reduced-motion`.
+is not pushed down and back on every click, and the rows go down and come back
+with it.
 
 ### The rest of it
 
@@ -1763,10 +1763,13 @@ want that cell to end up with rather than expecting the layers to add.
 | Token | Purpose |
 |---|---|
 | `--dt-bg` `--dt-fg` `--dt-muted-fg` | Surface and text |
+| `--dt-raised-bg` | What floats over the table: menus, the filter popover, a floating panel |
 | `--dt-border` `--dt-radius` | Edges |
 | `--dt-input-border` | Edge of a field — search, page number, filter and cell editors (needs 3:1) |
 | `--dt-header-bg` `--dt-header-fg` `--dt-header-height` | Header row |
 | `--dt-row-hover` `--dt-row-stripe` `--dt-row-height` | Body rows |
+| `--dt-danger` | A failed load or a refused edit: its mark, and an 8% tint behind its words (needs 3:1) |
+| `--dt-motion-fast` `--dt-motion` `--dt-ease` `--dt-ease-leave` | How the table moves; see [Motion](#motion) |
 | `--dt-accent` | Fill: focus ring, resize handle, drop indicator, pin badge (needs 3:1) |
 | `--dt-accent-fg` | Text printed ON `--dt-accent` (the pin badge; needs 4.5:1 there) |
 | `--dt-accent-text` | `--dt-accent`'s colour printed AS text on `--dt-bg` (`.dt-link`, and the current choice in a header menu — active sort direction and active pin; needs 4.5:1 there) — set alongside `--dt-accent`, see above |
@@ -1788,6 +1791,27 @@ want that cell to end up with rather than expecting the layers to add.
 
 Dark mode follows `prefers-color-scheme`. Pass `theme="light"` or `theme="dark"` to pin it —
 or hand the table a design system's own mode, as [Material UI](#material-ui) below does.
+
+### Motion
+
+What changes place goes there. Sorting, filtering, opening a branch, dragging, pinning or
+hiding a column slides the rows and columns from where they were, new ones fade in, and every
+menu, popover, panel and notice leaves as well as arrives. Only the rendered rows are measured,
+and only when the rows or the columns change — never while you scroll.
+
+Four tokens pace all of it:
+
+```css
+.dt-root.dt-root {
+  --dt-motion-fast: 90ms;  /* a hover, a press, something leaving — 120ms by default */
+  --dt-motion: 180ms;      /* rows, columns, anything arriving — 220ms */
+  --dt-ease: ease-out;
+  --dt-ease-leave: ease-in;
+}
+```
+
+`0ms` in both durations turns it off. For a visitor whose system asks for less motion the fades
+stay and the movement goes, with nothing to set.
 
 ### Buttons
 
@@ -1972,6 +1996,8 @@ hand-written object all compile and no host needs MUI installed to typecheck.
 | `--dt-border` `--dt-resize-handle` | `palette.divider` | |
 | `--dt-input-border` | 46% of black or white over `--dt-bg` | a field's edge needs 3:1, which MUI's own outline does not reach |
 | `--dt-accent` | `palette.primary.main` | |
+| `--dt-raised-bg` | `palette.background.paper` | a menu floats on the same paper |
+| `--dt-danger` | `palette.error.main` | |
 | `--dt-accent-fg` | `palette.primary.contrastText` | what that field is for — text printed *on* the accent |
 | `--dt-accent-text` | `palette.primary.main` | unchanged: `primary.main` is already what MUI prints as text on a surface (`Link`, a text `Button`) |
 | `--dt-row-hover` | `palette.action.hoverOpacity` | recomposited — see below |
@@ -2377,7 +2403,7 @@ to scroll cards on.
 - **Cell editing is reachable by pointer only.** A body cell cannot hold focus yet, so there is
   no cell for the ContextMenu key or `Shift+F10` to open a menu on. See
   [Editing cells](#editing-cells).
-- `prefers-reduced-motion` disables transitions.
+- `prefers-reduced-motion` keeps the fades and removes the movement; see [Motion](#motion).
 
 ---
 

@@ -26,7 +26,10 @@ import { useCardLayout } from "../core/useCardLayout"
 import { PinsScrollContext, usePinsScroll } from "../core/pinsScroll"
 import { watchScrollEdges } from "../core/scrollEdges"
 import { useUnboundedViewport } from "../core/useUnboundedViewport"
+import { LEAVING_ATTRIBUTE } from "../core/useLeave"
+import { useStrip } from "../core/useStrip"
 import type { DataTableInstance } from "../useDataTable"
+import { TableMotion } from "./TableMotion"
 import { defaultCellEditingLabels } from "../labels/editing"
 import type { DataTableLabels, RowsLayout, FiltersPanelSlot, RowTone } from "../types"
 
@@ -687,7 +690,7 @@ export function DataTable<TData extends RowData>({
    */
   const closeMenu = useCallback(() => {
     const root = rootRef.current
-    if (menu !== null && root?.querySelector(".dt-menu")?.contains(root.ownerDocument.activeElement)) {
+    if (menu !== null && root?.querySelector(`.dt-menu:not([${LEAVING_ATTRIBUTE}])`)?.contains(root.ownerDocument.activeElement)) {
       restoreFocusRef.current = menu.columnId
     }
     setMenu(null)
@@ -872,6 +875,10 @@ export function DataTable<TData extends RowData>({
   // What the rail's «20/200» counts against on cards: every row there is, once a server table has said.
   const shownTotal = totalRowCount
   const isResizing = Boolean(table.state.columnResizing?.isResizingColumn)
+  // While an edge is dragged the columns follow the pointer itself: their widths are left out, and nothing eases behind it.
+  const columnPlaces = leafColumns
+    .map((column) => `${column.id}:${column.getIsPinned() || ""}:${isResizing ? "" : column.getSize()}`)
+    .join("|")
   /*
    * Cell editing. It is handed the rows it will be asked about and the labels
    * it will speak, and it is `undefined` for a table no column made editable —
@@ -1068,12 +1075,11 @@ export function DataTable<TData extends RowData>({
 
           It appears once, when the first row is ticked, and goes once, when
           the last is unticked — it does NOT come and go as the count changes,
-          so the table is not pushed down and back on every tick. Its entrance
-          animates `transform` and `opacity` only, and `styles.css` drops that
-          under `prefers-reduced-motion`.
+          so the table is not pushed down and back on every tick; the rows go
+          down and come back with it (`useStrip`).
         */}
         {renderSelectionActions && !instance.selection.isEmpty ? (
-          <div className="dt-selection-bar">{renderSelectionActions(instance.selection.summary)}</div>
+          <SelectionBar>{renderSelectionActions(instance.selection.summary)}</SelectionBar>
         ) : null}
 
         <TableStatus loading={showProgress} error={error} onRetry={onRetry} labels={labels} />
@@ -1416,6 +1422,14 @@ export function DataTable<TData extends RowData>({
         />
       ) : null}
 
+      <TableMotion
+        tableRef={tableRef}
+        viewportRef={viewportRef}
+        rows={rows}
+        columns={columnPlaces}
+        scope={instance.id}
+      />
+
       {tableHeight.enabled ? (
         <HeightGrip
           rootRef={rootRef}
@@ -1482,5 +1496,16 @@ export function DataTable<TData extends RowData>({
       ) : null}
     </div>
     </PinsScrollContext.Provider>
+  )
+}
+
+/** The host's bulk actions, unrolled while something is selected. */
+function SelectionBar({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useStrip(ref)
+  return (
+    <div ref={ref} className="dt-selection-bar">
+      {children}
+    </div>
   )
 }

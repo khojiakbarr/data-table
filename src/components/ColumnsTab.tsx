@@ -24,6 +24,7 @@ import type { DataTableFeatures, DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
 import { ColumnDragHandle } from "./ColumnDragHandle"
 import { ColumnGroupRow } from "./ColumnGroupRow"
+import { Flip } from "./Flip"
 import { RowGroupsZone } from "./RowGroupsZone"
 
 /**
@@ -582,9 +583,11 @@ export function ColumnsTab<TData extends RowData>({
         ) : null}
       </div>
 
-      <ul className="dt-panel-list" ref={listRef}>
-        {renderNodes(tree)}
-      </ul>
+      <Flip on={`${columns.map((column) => column.id).join()}|${[...collapsedGroups].join()}`} within={listRef} items="li">
+        <ul className="dt-panel-list" ref={listRef}>
+          {renderNodes(tree)}
+        </ul>
+      </Flip>
 
       {/*
         The slot itself is decorative and hidden from assistive technology; the

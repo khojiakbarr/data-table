@@ -80,9 +80,10 @@ export function useClampedPlacement(
   useIsomorphicLayoutEffect(() => {
     if (!element) return
     const clamp = () => {
+      // The laid-out size: an overlay is measured as it starts to appear, when its rectangle is still scaled down.
       const { width, height } = measureRef.current
         ? measureRef.current()
-        : element.getBoundingClientRect()
+        : { width: element.offsetWidth, height: element.offsetHeight }
       const x = clampToViewport(requestedX, width, window.innerWidth)
       const y = clampToViewport(requestedY, height, window.innerHeight)
       // Same point, same object: a fresh one re-renders for nothing, and a

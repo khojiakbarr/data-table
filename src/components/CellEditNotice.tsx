@@ -1,5 +1,7 @@
+import { useRef } from "react"
 import { classNames } from "../core/classNames"
 import type { EditNotice } from "../core/useCellEditing"
+import { useStrip } from "../core/useStrip"
 import type { DataTableLabels } from "../types"
 
 /**
@@ -40,9 +42,15 @@ export interface CellEditNoticeProps {
  * <CellEditNotice notice={editing.notice} labels={labels} onDismiss={editing.dismissNotice} />
  */
 export function CellEditNotice({ notice, labels, onDismiss }: CellEditNoticeProps) {
-  if (notice === null) return null
+  return notice === null ? null : <NoticeStrip notice={notice} labels={labels} onDismiss={onDismiss} />
+}
+
+function NoticeStrip({ notice, labels, onDismiss }: CellEditNoticeProps & { notice: EditNotice }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useStrip(ref)
   return (
     <div
+      ref={ref}
       className={classNames("dt-edit-notice", notice.tone === "error" && "dt-edit-notice-error")}
       /*
        * A refused write interrupts: the value the user is looking at is about

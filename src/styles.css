@@ -21,6 +21,8 @@
 
   /* surface */
   --dt-bg: #ffffff;
+  /* What floats over the table — a menu, a popover, the panel over cards: nearer, so lighter in the dark. */
+  --dt-raised-bg: #ffffff;
   --dt-fg: #18181b;
   --dt-muted-fg: #6b6b74; /* 4.8:1 on --dt-row-hover, where most of it is read */
   --dt-border: #e4e4e7;
@@ -63,6 +65,20 @@
   --dt-resize-handle-active: var(--dt-accent);
   --dt-drop-indicator: var(--dt-accent);
   --dt-focus-ring: var(--dt-accent);
+  /* A failed load or a refused edit: its mark, and the tint behind its words, which stay --dt-fg. */
+  --dt-danger: #b42318;
+
+  /*
+   * How the table moves. Every duration and curve is one of these, so a host
+   * changes the pace in one place, or stops it with `0ms`. `--dt-travel` is how
+   * far things go: 1, and 0 for a visitor who asked for less motion — the fades
+   * stay, so what opens is still seen to open.
+   */
+  --dt-motion-fast: 120ms;
+  --dt-motion: 220ms;
+  --dt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dt-ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  --dt-travel: 1;
 
   /*
    * Buttons: the table's own (`.dt-menu-button`, the pagination's
@@ -359,7 +375,7 @@
   bottom: 0;
   width: var(--dt-edge-size);
   opacity: 0;
-  transition: opacity 150ms ease-out;
+  transition: opacity var(--dt-motion-fast) var(--dt-ease);
 }
 
 .dt-edges::before {
@@ -385,12 +401,6 @@
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dt-edges::before,
-  .dt-edges::after {
-    transition: none;
-  }
-}
 
 /*
  * Pinned columns wider than two thirds of the viewport scroll with the rest
@@ -422,6 +432,8 @@
   .dt-root:not([data-dt-theme="light"]) {
     color-scheme: dark;
     --dt-bg: #18181b;
+    --dt-raised-bg: #242428;
+    --dt-danger: #f97066;
     --dt-fg: #fafafa;
     --dt-muted-fg: #a1a1aa;
     --dt-border: #2e2e33;
@@ -442,6 +454,8 @@
 .dt-root[data-dt-theme="dark"] {
   color-scheme: dark;
   --dt-bg: #18181b;
+  --dt-raised-bg: #242428;
+  --dt-danger: #f97066;
   --dt-fg: #fafafa;
   --dt-muted-fg: #a1a1aa;
   --dt-border: #2e2e33;
@@ -558,11 +572,20 @@
 .dt-sort-icon {
   flex: none;
   color: var(--dt-muted-fg);
-  transition: color 120ms ease;
+  transition: color var(--dt-motion-fast) var(--dt-ease);
 }
 
 .dt-th[aria-sort]:not([aria-sort="none"]) .dt-sort-icon {
   color: var(--dt-fg);
+}
+
+/* Both arrows are always there; the one that is not the direction fades away. */
+.dt-sort-icon > path {
+  transition: opacity var(--dt-motion-fast) var(--dt-ease);
+}
+
+.dt-sort-icon > path[data-off] {
+  opacity: 0;
 }
 
 /*
@@ -618,6 +641,15 @@
 
 .dt-tr:last-child .dt-td {
   border-bottom: 0;
+}
+
+/*
+ * The row under its cells: its ground and its line, never seen while the cells
+ * cover it. While columns close up over one that was hidden, it is what keeps
+ * the row whole instead of leaving a hole in the table.
+ */
+.dt-tr {
+  background: linear-gradient(to top, var(--dt-border) 1px, var(--dt-bg) 1px);
 }
 
 /*
@@ -705,10 +737,8 @@
  * The bulk-action bar, above the table and below the toolbar.
  *
  * It is mounted only while something is selected — see `<DataTable>` — so it
- * arrives once and leaves once rather than on every tick. What is ANIMATED is
- * only `transform` and `opacity`: a height or a margin transition would run
- * on the compositor's slow path and, worse, would move the table under the
- * pointer for the whole 150ms.
+ * arrives once and leaves once rather than on every tick, and the rows go down
+ * and come back with it (`useStrip`).
  */
 .dt-selection-bar {
   display: flex;
@@ -719,27 +749,8 @@
   background: var(--dt-header-bg);
   color: var(--dt-fg);
   flex: none;
-  animation: dt-selection-bar-in 150ms ease-out;
 }
 
-@keyframes dt-selection-bar-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* The bar still appears; it just stops sliding. Everything it says is in
-     its content, not in the way it arrives. */
-  .dt-selection-bar {
-    animation: none;
-  }
-}
 
 /* ---------- pinning ---------- *
  * Offsets come from column.getStart()/getAfter(), which already account for
@@ -871,7 +882,10 @@
   width: 1px;
   height: 50%;
   background: var(--dt-resize-handle);
-  transition: background 120ms ease, width 120ms ease;
+  transition:
+    background var(--dt-motion-fast) var(--dt-ease),
+    width var(--dt-motion-fast) var(--dt-ease),
+    height var(--dt-motion-fast) var(--dt-ease);
 }
 
 .dt-resizer:hover::after,
@@ -934,7 +948,7 @@
   background: var(--dt-muted-fg);
   /* `transform` only — a width transition would relayout the table's bottom
      edge on every frame of the hover. */
-  transition: transform 120ms ease;
+  transition: transform var(--dt-motion-fast) var(--dt-ease);
   transform: scaleX(0.6);
 }
 
@@ -1029,7 +1043,7 @@
   pointer-events: none;
   /* The order documented on .dt-progress: header 3, pinned 4, this 5. */
   z-index: 5;
-  animation: dt-slot-open 150ms ease-out;
+  animation: dt-slot-open var(--dt-motion-fast) var(--dt-ease);
 }
 
 /*
@@ -1048,13 +1062,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* The slot still appears; it just stops moving. What it says is in the
-     band, not in the way the band arrives, so nothing is lost. */
-  .dt-drop-slot::after {
-    animation: none;
-  }
-}
 
 /* ---------- column panel ---------- */
 
@@ -1193,7 +1200,8 @@
   max-height: 340px;
   border: 1px solid var(--dt-border);
   border-radius: var(--dt-radius);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.14);
+  background: var(--dt-raised-bg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 14px 36px rgb(0 0 0 / 0.16);
 }
 
 /*
@@ -1211,24 +1219,8 @@
   min-height: 0;
   max-height: 100%;
   border-inline-end: 1px solid var(--dt-border);
-  /* Transform and opacity only: a width animation here would relayout every
-     column of the table on every frame. */
-  animation: dt-panel-in 200ms ease-out;
 }
 
-@keyframes dt-panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(8px);
-  }
-}
-
-/* The movement goes, the result stays. */
-@media (prefers-reduced-motion: reduce) {
-  .dt-panel-docked {
-    animation: none;
-  }
-}
 
 /* ---------- the rail ---------- */
 
@@ -1337,6 +1329,15 @@
  * popover are fixed and clamped to the viewport on purpose.
  */
 @media (max-width: 640px) {
+  /* Across the top of a phone's table the panel is beside nothing: it opens like a menu (see "motion"). */
+  .dt-root .dt-panel-docked {
+    animation: dt-overlay-in var(--dt-motion) var(--dt-ease);
+  }
+
+  .dt-root .dt-panel-docked[data-dt-leaving] {
+    animation: dt-overlay-out var(--dt-motion-fast) var(--dt-ease-leave) forwards;
+  }
+
   .dt-sidebar[data-dt-open] {
     position: absolute;
     inset: 0;
@@ -1665,19 +1666,13 @@
  * here without relaying the panel's list out under it on every frame.
  */
 .dt-chevron {
-  transition: transform 150ms ease-out;
+  transition: transform var(--dt-motion) var(--dt-ease);
 }
 
 .dt-chevron-collapsed {
   transform: rotate(-90deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* The arrow still points the other way; it just gets there at once. */
-  .dt-chevron {
-    transition: none;
-  }
-}
 
 /*
  * --dt-muted-fg at full opacity, not dimmed further: this grip is the sole
@@ -1752,20 +1747,6 @@
   margin: 0 0 10px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /*
-   * Pseudo-elements listed too: `.dt-root *` matches ELEMENTS, and the two
-   * resize affordances — the column handle's line and the height grip's pill —
-   * do all of their moving in an `::after`, so a selector without these left
-   * both of them animating for a user who asked for no animation. The result
-   * still lands; only the movement to it goes.
-   */
-  .dt-root *,
-  .dt-root *::before,
-  .dt-root *::after {
-    transition-duration: 0.01ms !important;
-  }
-}
 
 /* ---------- grouped headers ---------- *
  * A group header labels the columns beneath it; it is not itself a column, so
@@ -1845,7 +1826,7 @@
 }
 
 .dt-expand-icon {
-  transition: transform 140ms ease;
+  transition: transform var(--dt-motion) var(--dt-ease);
 }
 
 .dt-expand-open {
@@ -1956,11 +1937,6 @@
   padding: 12px 14px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dt-expand-icon {
-    transition: none;
-  }
-}
 
 /* ---------- header menu ---------- */
 
@@ -2055,8 +2031,8 @@
   padding: 4px;
   border: 1px solid var(--dt-border);
   border-radius: var(--dt-radius);
-  background: var(--dt-bg);
-  box-shadow: 0 12px 34px rgb(0 0 0 / 0.18);
+  background: var(--dt-raised-bg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 14px 36px rgb(0 0 0 / 0.16);
 }
 
 .dt-menu-item {
@@ -2110,8 +2086,8 @@
   width: 240px;
   border: 1px solid var(--dt-border);
   border-radius: var(--dt-radius);
-  background: var(--dt-bg);
-  box-shadow: 0 12px 34px rgb(0 0 0 / 0.18);
+  background: var(--dt-raised-bg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 14px 36px rgb(0 0 0 / 0.16);
 }
 
 /*
@@ -2290,7 +2266,7 @@
 
 .dt-loading > .dt-table > tbody {
   opacity: 0.6;
-  transition: opacity 200ms ease;
+  transition: opacity var(--dt-motion) var(--dt-ease);
 }
 
 .dt-error {
@@ -2303,7 +2279,7 @@
   gap: 12px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--dt-border);
-  background: var(--dt-bg);
+  background: color-mix(in srgb, var(--dt-danger) 8%, var(--dt-bg));
   color: var(--dt-fg);
   font-size: 13px;
 }
@@ -2319,11 +2295,9 @@
  * the same slot, because it answers the same question ("why is the table not
  * showing what I expected") — it differs only in carrying a way to dismiss it.
  *
- * No colour of its own. A --dt-danger token would have to be mapped by both
- * shadcn presets (themes.test.ts) for a band of red behind a sentence, and
- * WCAG 1.4.1 never allowed colour to be the only carrier of the meaning in
- * any case: the sentence says what went wrong, and the failure is set in
- * full-strength --dt-fg and weighted rather than tinted.
+ * A refusal is tinted and marked with --dt-danger; the sentence itself stays
+ * --dt-fg, so it reads at full strength on any host's red, and WCAG 1.4.1 is
+ * met by the words and the mark rather than by the colour.
  */
 .dt-edit-notice {
   flex: none;
@@ -2338,13 +2312,32 @@
   background: var(--dt-bg);
   color: var(--dt-fg);
   font-size: 13px;
-  /* transform and opacity only: a strip arriving above the rows must not
-     relayout them as it does. */
-  animation: dt-edit-notice-in 150ms ease both;
 }
 
 .dt-edit-notice-error {
   font-weight: 500;
+  background: color-mix(in srgb, var(--dt-danger) 8%, var(--dt-bg));
+}
+
+/* The mark of a failure, before its words: a shape as well as a colour. */
+.dt-error::before,
+.dt-edit-notice-error::before {
+  content: "!";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dt-danger);
+  color: var(--dt-bg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dt-error span {
+  flex: 1;
 }
 
 /* The strip is not the first thing in the column once a toolbar is above it,
@@ -2365,12 +2358,6 @@
   flex: 1;
 }
 
-@keyframes dt-edit-notice-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
 
 /* A pending cell, while the host's promise is in flight. Dimmed rather than
    badged: the value on screen is the one the user asked for, and a badge in
@@ -2379,12 +2366,6 @@
   opacity: 0.6;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* The strip still appears; it just stops moving to get there. */
-  .dt-edit-notice {
-    animation: none;
-  }
-}
 
 .dt-skeleton {
   display: inline-block;
@@ -2472,7 +2453,7 @@
  */
 .dt-values-list[aria-busy="true"] {
   opacity: 0.6;
-  transition: opacity 200ms ease;
+  transition: opacity var(--dt-motion) var(--dt-ease);
 }
 
 .dt-values-item {
@@ -2724,7 +2705,7 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--dt-fg);
-  animation: dt-cell-editor-error-in 120ms ease both;
+  animation: dt-cell-editor-error-in var(--dt-motion-fast) var(--dt-ease);
 }
 
 /* transform and opacity only: the refusal arriving under a field must not
@@ -2736,12 +2717,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* The refusal still appears; it just stops moving to get there. */
-  .dt-cell-editor-error {
-    animation: none;
-  }
-}
 
 /*
  * A host's own filter fields, above the column filters in the Filters tab
@@ -3360,7 +3335,7 @@
 /* Stale cards dim while a refetch is on its way, as the table's rows do. */
 .dt-loading .dt-cards-list {
   opacity: 0.6;
-  transition: opacity 200ms ease;
+  transition: opacity var(--dt-motion) var(--dt-ease);
 }
 
 /* The select-all box, heading the list as the header's box heads the table. */
@@ -3648,4 +3623,213 @@
     width: auto;
     box-shadow: 0 10px 30px rgb(0 0 0 / 0.14);
   }
+}
+
+/* ---------- motion ---------- *
+ * Everything that appears, goes or answers a pointer. Rows and columns that
+ * take a new place are played by `TableMotion`, strips by `useStrip`; both read
+ * the `--dt-motion*` tokens above.
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-root {
+    --dt-travel: 0;
+  }
+
+  /* Colour and light may still ease; nothing changes place or size over time.
+     Pseudo-elements too: the resize line and the height grip move in an `::after`. */
+  .dt-root *,
+  .dt-root *::before,
+  .dt-root *::after {
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow !important;
+  }
+}
+
+.dt-menu-button,
+.dt-icon-button,
+.dt-link,
+.dt-menu-item,
+.dt-panel-item,
+.dt-panel-group-head,
+.dt-panel-tab,
+.dt-sidebar-tab,
+.dt-expand,
+.dt-kebab,
+.dt-drag-handle,
+.dt-group-toggle,
+.dt-group-toggle-btn,
+.dt-group-chip,
+.dt-group-chip-remove,
+.dt-card,
+.dt-card-sort,
+.dt-search-clear,
+.dt-select,
+.dt-page-input,
+.dt-search,
+.dt-filter-input {
+  transition:
+    color var(--dt-motion-fast) var(--dt-ease),
+    background-color var(--dt-motion-fast) var(--dt-ease),
+    border-color var(--dt-motion-fast) var(--dt-ease),
+    box-shadow var(--dt-motion-fast) var(--dt-ease),
+    opacity var(--dt-motion-fast) var(--dt-ease),
+    transform var(--dt-motion-fast) var(--dt-ease);
+}
+
+.dt-td {
+  transition:
+    background-color var(--dt-motion-fast) var(--dt-ease),
+    opacity var(--dt-motion) var(--dt-ease);
+}
+
+:is(.dt-menu-button, .dt-icon-button, .dt-group-toggle-btn, .dt-card-sort, .dt-expand):active:not(:disabled) {
+  transform: scale(calc(1 - 0.04 * var(--dt-travel)));
+}
+
+:is(.dt-select, .dt-page-input, .dt-search, .dt-filter-input):hover:not(:focus-visible, :disabled) {
+  border-color: var(--dt-muted-fg);
+}
+
+/* Overlays come from where they were asked for, and go faster than they came. */
+.dt-menu,
+.dt-filter-popover,
+.dt-panel-floating {
+  transform-origin: top;
+  animation: dt-overlay-in var(--dt-motion) var(--dt-ease);
+}
+
+/*
+ * Drawn out from under the rail, cut at its edge, pushing the table over as it
+ * comes. What moves is a margin, so the table is laid out again each frame:
+ * measured at a quarter of a millisecond, because its columns keep their
+ * widths and only the filler gives way.
+ */
+.dt-panel-docked {
+  animation: dt-panel-in var(--dt-motion) var(--dt-ease);
+}
+
+.dt-panel-docked:dir(rtl) {
+  animation-name: dt-panel-in-rtl;
+}
+
+.dt-search-clear,
+.dt-panel-body .dt-filter-editor {
+  animation: dt-fade-in var(--dt-motion) var(--dt-ease);
+}
+
+/* An answer that is already here never shows the line: it waits, and then fades in. */
+.dt-progress {
+  animation:
+    dt-progress 1s linear infinite,
+    dt-fade-in var(--dt-motion) var(--dt-ease) 150ms backwards;
+}
+
+/* What React has let go of (`useLeave`): it plays its way out and answers nothing. */
+[data-dt-leaving],
+[data-dt-leaving] * {
+  pointer-events: none !important;
+}
+
+:is(.dt-menu, .dt-filter-popover, .dt-panel-floating)[data-dt-leaving] {
+  animation: dt-overlay-out var(--dt-motion-fast) var(--dt-ease-leave) forwards;
+}
+
+.dt-panel-docked[data-dt-leaving] {
+  animation: dt-panel-out calc(var(--dt-motion) * 0.8) var(--dt-ease) forwards;
+}
+
+.dt-panel-docked[data-dt-leaving]:dir(rtl) {
+  animation-name: dt-panel-out-rtl;
+}
+
+:is(.dt-selection-bar, .dt-error, .dt-edit-notice)[data-dt-leaving] {
+  animation: dt-strip-out calc(var(--dt-motion) * 0.8) var(--dt-ease) forwards;
+}
+
+@keyframes dt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dt-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--dt-travel))) scale(calc(1 - 0.03 * var(--dt-travel)));
+  }
+}
+
+@keyframes dt-overlay-out {
+  to {
+    opacity: 0;
+    transform: scale(calc(1 - 0.02 * var(--dt-travel)));
+  }
+}
+
+@keyframes dt-panel-in {
+  from {
+    max-width: none; /* of the bar, which is still opening: its words would wrap on the way */
+    opacity: var(--dt-travel);
+    margin-inline-end: calc(-260px * var(--dt-travel));
+    clip-path: inset(0 calc(260px * var(--dt-travel)) 0 0);
+  }
+  to {
+    max-width: none;
+    clip-path: inset(0);
+  }
+}
+
+@keyframes dt-panel-in-rtl {
+  from {
+    max-width: none; /* of the bar, which is still opening: its words would wrap on the way */
+    opacity: var(--dt-travel);
+    margin-inline-end: calc(-260px * var(--dt-travel));
+    clip-path: inset(0 0 0 calc(260px * var(--dt-travel)));
+  }
+  to {
+    max-width: none;
+    clip-path: inset(0);
+  }
+}
+
+@keyframes dt-panel-out {
+  from {
+    max-width: none;
+    clip-path: inset(0);
+  }
+  to {
+    max-width: none;
+    opacity: var(--dt-travel);
+    margin-inline-end: calc(-260px * var(--dt-travel));
+    clip-path: inset(0 calc(260px * var(--dt-travel)) 0 0);
+  }
+}
+
+@keyframes dt-panel-out-rtl {
+  from {
+    max-width: none;
+    clip-path: inset(0);
+  }
+  to {
+    max-width: none;
+    opacity: var(--dt-travel);
+    margin-inline-end: calc(-260px * var(--dt-travel));
+    clip-path: inset(0 0 0 calc(260px * var(--dt-travel)));
+  }
+}
+
+@keyframes dt-strip-out {
+  to {
+    opacity: 0;
+    margin-bottom: calc(-1 * var(--dt-leaving-height));
+  }
+}
+
+/* Over a list of cards the panel is beside nothing: it opens like a menu. */
+.dt-root[data-dt-layout="cards"] .dt-panel-docked {
+  animation: dt-overlay-in var(--dt-motion) var(--dt-ease);
+}
+
+.dt-root[data-dt-layout="cards"] .dt-panel-docked[data-dt-leaving] {
+  animation: dt-overlay-out var(--dt-motion-fast) var(--dt-ease-leave) forwards;
 }

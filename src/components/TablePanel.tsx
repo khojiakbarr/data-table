@@ -2,6 +2,7 @@ import type { RowData } from "@tanstack/react-table"
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { classNames } from "../core/classNames"
 import type { DropSide } from "../core/reorder"
+import { useLeave } from "../core/useLeave"
 import type { DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
 import { ColumnsTab } from "./ColumnsTab"
@@ -96,6 +97,7 @@ export function TablePanel<TData extends RowData>({
   filtersPanel,
 }: TablePanelProps<TData>) {
   const ref = useRef<HTMLDivElement>(null)
+  useLeave(ref)
   const docked = presentation === "docked"
   const tabbed = instance.filtering.enabled && !docked
   // With filtering off there is no second tab, and no strip to choose it with.

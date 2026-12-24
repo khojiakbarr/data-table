@@ -208,6 +208,7 @@ export function GroupBodyRow<TData extends RowData>({
   return (
     <tr
       className="dt-tr dt-group-row"
+      data-dt-row={row.id}
       data-depth={depth}
       data-parity={position % 2 === 0 ? "even" : "odd"}
       aria-rowindex={number + headerRowCount}

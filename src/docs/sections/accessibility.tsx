@@ -64,7 +64,7 @@ function KnownGaps() {
         a keyboard user must be able to do.
       </Callout>
       <p>
-        Transitions are disabled under <code>prefers-reduced-motion</code>, including the selection bar's entrance.
+        Under <code>prefers-reduced-motion</code> the fades stay and the movement goes.
       </p>
       <ReadMore anchor="accessibility">Accessibility</ReadMore>
     </>

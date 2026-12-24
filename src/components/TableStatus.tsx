@@ -1,3 +1,5 @@
+import { useRef } from "react"
+import { useStrip } from "../core/useStrip"
 import type { DataTableLabels } from "../types"
 
 export interface TableStatusProps {
@@ -18,20 +20,26 @@ export interface TableStatusProps {
  */
 export function TableStatus({ loading, error, onRetry, labels }: TableStatusProps) {
   if (error !== undefined && error !== null) {
-    const message = errorMessage(error)
-    return (
-      <div className="dt-error" role="alert">
-        <span>{message ? `${labels.loadFailed}: ${message}` : labels.loadFailed}</span>
-        {onRetry ? (
-          <button type="button" className="dt-menu-button" onClick={onRetry}>
-            {labels.retry}
-          </button>
-        ) : null}
-      </div>
-    )
+    return <ErrorStrip error={error} onRetry={onRetry} labels={labels} />
   }
   if (loading) return <div className="dt-progress" role="progressbar" aria-label={labels.loading} />
   return null
+}
+
+function ErrorStrip({ error, onRetry, labels }: Pick<TableStatusProps, "error" | "onRetry" | "labels">) {
+  const ref = useRef<HTMLDivElement>(null)
+  useStrip(ref)
+  const message = errorMessage(error)
+  return (
+    <div ref={ref} className="dt-error" role="alert">
+      <span>{message ? `${labels.loadFailed}: ${message}` : labels.loadFailed}</span>
+      {onRetry ? (
+        <button type="button" className="dt-menu-button" onClick={onRetry}>
+          {labels.retry}
+        </button>
+      ) : null}
+    </div>
+  )
 }
 
 /**

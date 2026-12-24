@@ -37,6 +37,7 @@ export interface MuiThemeInput {
         text?: { primary?: string | undefined; secondary?: string | undefined } | undefined
         divider?: string | undefined
         primary?: { main?: string | undefined; contrastText?: string | undefined } | undefined
+        error?: { main?: string | undefined } | undefined
         action?: { hoverOpacity?: number | undefined; selectedOpacity?: number | undefined } | undefined
       }
     | undefined
@@ -60,6 +61,8 @@ export interface MuiThemeInput {
 const DEFAULTS = {
   light: {
     bg: "#ffffff",
+    raisedBg: "#ffffff",
+    danger: "#b42318",
     fg: "#18181b",
     mutedFg: "#6b6b74",
     border: "#e4e4e7",
@@ -72,6 +75,8 @@ const DEFAULTS = {
   },
   dark: {
     bg: "#18181b",
+    raisedBg: "#242428",
+    danger: "#f97066",
     fg: "#fafafa",
     mutedFg: "#a1a1aa",
     border: "#2e2e33",
@@ -262,6 +267,8 @@ export function muiTokens(theme: MuiThemeInput): TokenStyle {
 
   return {
     "--dt-bg": surface,
+    /* MUI lifts a menu off the paper with an overlay of its own; here the paper itself is what floats. */
+    "--dt-raised-bg": stringOr(palette?.background?.paper, base.raisedBg),
     "--dt-fg": stringOr(palette?.text?.primary, base.fg),
     "--dt-muted-fg": stringOr(palette?.text?.secondary, base.mutedFg),
     "--dt-border": stringOr(palette?.divider, base.border),
@@ -283,6 +290,7 @@ export function muiTokens(theme: MuiThemeInput): TokenStyle {
     "--dt-detail-bg": tint(base.neutral, selectedOpacity),
 
     "--dt-accent": accent,
+    "--dt-danger": stringOr(palette?.error?.main, base.danger),
     /* Printed ON --dt-accent, which is what `primary.contrastText` is for. A
        hand-written theme that sets `primary.main` and omits this gets the base
        sheet's value, which was tuned against the base sheet's accent — set

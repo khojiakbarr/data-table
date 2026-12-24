@@ -236,6 +236,7 @@ export function TableBody<TData extends RowData>({
             <tr
               key={displayItemKey(item)}
               className="dt-detail-row"
+              data-dt-row={displayItemKey(item)}
               data-depth={item.row.depth}
               data-index={index}
               /* A panel is part of the row it belongs to, not a row of its own. */

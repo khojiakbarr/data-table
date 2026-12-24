@@ -5,7 +5,21 @@ releases are summarised in one line rather than reconstructed.
 
 ## 0.21.0
 
+### Added
+
+- **The table moves instead of blinking.** Rows slide to their new place when the table is sorted or filtered, a branch
+  or a detail opens; columns when they are dragged, pinned, hidden or fitted; the lists in the side panel likewise. New
+  ones fade in. Only the rendered rows are measured, and never while the table scrolls.
+- **What opens also closes.** Menus, the filter popover, the side panel, the selection bar and the notices leave as
+  smoothly as they come; the panel and the strips push the rows along rather than jumping them.
+- **Motion tokens**: `--dt-motion-fast`, `--dt-motion`, `--dt-ease`, `--dt-ease-leave`. `0ms` turns it off, and a visitor
+  who asked their system for less motion keeps the fades and loses the movement.
+- **`--dt-raised-bg`** for what floats over the table — in the dark theme a menu is now lighter than the rows under it —
+  and **`--dt-danger`** for the mark and the tint of a failed load or a refused edit.
+
 ### Changed
+
+- The loading line waits 150ms before it shows, so an answer that is already here no longer flashes it.
 
 - **A group row's id starts with `dt-group:`.** `groupRowId(["received"])` answered `"received"` in quotes and
   `groupRowId([1])` answered `1` — the id of record 1, so a page holding both drew one row twice and kept the other

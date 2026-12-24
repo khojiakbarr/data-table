@@ -1,10 +1,11 @@
 import type { Column, RowData } from "@tanstack/react-table"
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { columnLabel } from "../core/columnLabel"
 import { describeCondition } from "../core/filterDraft"
 import type { DataTableFeatures, DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
 import { canFilterColumn, FilterEditor } from "./FilterEditor"
+import { Flip } from "./Flip"
 
 /**
  * Every filterable column in one place.
@@ -153,6 +154,7 @@ export function FiltersTab<TData extends RowData>({
    * user cannot make here. The tab exists then only for the host's fields.
    */
   const hasColumnFilters = columns.length > 0
+  const listRef = useRef<HTMLUListElement>(null)
 
   return (
     <>
@@ -161,44 +163,46 @@ export function FiltersTab<TData extends RowData>({
         <>
           {hasFilters ? null : <p className="dt-filter-note">{labels.noFilters}</p>}
 
-          <ul className="dt-panel-list">
-            {ordered.map((column) => {
-              const condition = filtering.conditions.find((entry) => entry.field === column.id)
-              const open = openId === column.id
-              return (
-                <li key={column.id}>
-                  <button
-                    type="button"
-                    className="dt-panel-item"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : column.id)}
-                  >
-                    <span className="dt-panel-label">
-                      {columnLabel(column.id, column.columnDef.header, column.columnDef.meta?.label)}
-                    </span>
-                    {column.getIsVisible() ? null : (
-                      <span className="dt-filter-badge">{labels.hiddenColumn}</span>
-                    )}
-                    {condition ? (
-                      <span className="dt-filter-summary">{describeCondition(condition, labels, column.columnDef.meta?.values)}</span>
-                    ) : null}
-                  </button>
+          <Flip on={`${openId}|${ordered.map((column) => column.id).join()}`} within={listRef} items="li">
+            <ul className="dt-panel-list" ref={listRef}>
+              {ordered.map((column) => {
+                const condition = filtering.conditions.find((entry) => entry.field === column.id)
+                const open = openId === column.id
+                return (
+                  <li key={column.id}>
+                    <button
+                      type="button"
+                      className="dt-panel-item"
+                      aria-expanded={open}
+                      onClick={() => setOpenId(open ? null : column.id)}
+                    >
+                      <span className="dt-panel-label">
+                        {columnLabel(column.id, column.columnDef.header, column.columnDef.meta?.label)}
+                      </span>
+                      {column.getIsVisible() ? null : (
+                        <span className="dt-filter-badge">{labels.hiddenColumn}</span>
+                      )}
+                      {condition ? (
+                        <span className="dt-filter-summary">{describeCondition(condition, labels, column.columnDef.meta?.values)}</span>
+                      ) : null}
+                    </button>
 
-                  {open ? (
-                    <FilterEditor
-                      // The honoured request, not the raw prop: its `key` re-arms
-                      // the editor's one-shot focus latch for an identical repeat.
-                      key={column.id === honoured.id ? honoured.key : undefined}
-                      instance={instance}
-                      column={column}
-                      labels={labels}
-                      autoFocus={column.id === honoured.id}
-                    />
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
+                    {open ? (
+                      <FilterEditor
+                        // The honoured request, not the raw prop: its `key` re-arms
+                        // the editor's one-shot focus latch for an identical repeat.
+                        key={column.id === honoured.id ? honoured.key : undefined}
+                        instance={instance}
+                        column={column}
+                        labels={labels}
+                        autoFocus={column.id === honoured.id}
+                      />
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </Flip>
 
           <div className="dt-panel-foot">
             <button

@@ -1,6 +1,7 @@
 import type { Column, RowData } from "@tanstack/react-table"
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { columnLabel } from "../core/columnLabel"
+import { useLeave } from "../core/useLeave"
 import { useClampedPlacement, type ClampedPoint } from "../core/useClampedPlacement"
 import type { DataTableFeatures, DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
@@ -65,6 +66,7 @@ export function FilterPopover<TData extends RowData>({
 }: FilterPopoverProps<TData>) {
   const ref = useRef<HTMLDivElement>(null)
   const placement = useClampedPlacement(ref, position, measure)
+  useLeave(ref)
 
   /*
    * The gate the menu checked before offering "Filter…" is not a one-time

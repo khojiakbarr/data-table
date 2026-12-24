@@ -290,6 +290,7 @@ export function BodyRow<TData extends RowData>({
   return (
     <tr
       className={isExpanded ? "dt-tr dt-tr-expanded" : "dt-tr"}
+      data-dt-row={row.id}
       data-dt-tone={tone}
       data-depth={row.depth}
       data-parity={position % 2 === 0 ? "even" : "odd"}

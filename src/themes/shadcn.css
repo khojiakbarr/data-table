@@ -70,6 +70,7 @@
 
 .dt-root:not([data-dt-theme]) {
   --dt-bg: var(--background);
+  --dt-raised-bg: var(--popover);
   --dt-fg: var(--foreground);
   --dt-muted-fg: var(--muted-foreground);
   --dt-border: var(--border);
@@ -92,6 +93,7 @@
   --dt-resize-handle-active: var(--primary);
   --dt-drop-indicator: var(--primary);
   --dt-focus-ring: var(--ring);
+  --dt-danger: var(--destructive);
 
   /* Falls back to --background, the surface a pinned cell painted before this
      token existed — not to --muted, which would tint frozen columns for every

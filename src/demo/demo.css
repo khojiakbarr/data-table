@@ -109,9 +109,10 @@ body {
  * repaint the browser cannot hand to the compositor.
  */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* The page around the table. The table itself answers the setting on its own: fades stay, movement goes. */
+  *:not(.dt-root, .dt-root *),
+  *:not(.dt-root, .dt-root *)::before,
+  *:not(.dt-root, .dt-root *)::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

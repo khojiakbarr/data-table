@@ -4,6 +4,9 @@ import { Callout, ReadMore, RefTable, type RefRow } from "../prose"
 
 const TOKENS: RefRow[] = [
   ["--dt-bg --dt-fg --dt-muted-fg", "Surface and text"],
+  ["--dt-raised-bg", "What floats over the table: menus, the filter popover, a floating panel"],
+  ["--dt-danger", "A failed load or a refused edit: its mark, and the tint behind its words"],
+  ["--dt-motion-fast --dt-motion --dt-ease --dt-ease-leave", "How the table moves; 0ms turns it off"],
   ["--dt-border --dt-radius", "Edges"],
   ["--dt-input-border", "Edge of a field — search, page number, filter and cell editors; needs 3:1"],
   ["--dt-header-bg --dt-header-fg --dt-header-height", "Header row"],

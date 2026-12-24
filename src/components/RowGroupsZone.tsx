@@ -8,6 +8,7 @@ import { useFocusFallback } from "../core/useFocusFallback"
 import { useIsomorphicLayoutEffect } from "../core/useIsomorphicLayoutEffect"
 import type { DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
+import { Flip } from "./Flip"
 
 /**
  * The Row Groups zone: what the grouping IS, and the place a column is dropped
@@ -312,82 +313,84 @@ export function RowGroupsZone<TData extends RowData>({
         ) : null}
       </div>
 
-      <ul
-        className={classNames("dt-rowgroups-list", chips.length === 0 && "dt-rowgroups-empty")}
-        ref={listRef}
-        onDragOver={handleZoneDragOver}
-        onDrop={handleZoneDrop}
-      >
-        {chips.length === 0 ? (
-          <li className="dt-rowgroups-placeholder">{labels.rowGroupsHint}</li>
-        ) : null}
+      <Flip on={chips.join()} within={listRef} items="li">
+        <ul
+          className={classNames("dt-rowgroups-list", chips.length === 0 && "dt-rowgroups-empty")}
+          ref={listRef}
+          onDragOver={handleZoneDragOver}
+          onDrop={handleZoneDrop}
+        >
+          {chips.length === 0 ? (
+            <li className="dt-rowgroups-placeholder">{labels.rowGroupsHint}</li>
+          ) : null}
 
-        {chips.map((columnId, index) => {
-          const name = nameOf(columnId)
-          const ghost = columnId === incoming
-          const held = drop.isKeyboardGrab && drop.draggedId === columnId
+          {chips.map((columnId, index) => {
+            const name = nameOf(columnId)
+            const ghost = columnId === incoming
+            const held = drop.isKeyboardGrab && drop.draggedId === columnId
 
-          return (
-            <li
-              key={columnId}
-              className={classNames(
-                "dt-group-chip",
-                ghost && "dt-group-chip-ghost",
-                drop.draggedId === columnId && !ghost && "dt-panel-dragging",
-                drop.slotId === columnId && "dt-drop-slot",
-              )}
-              data-column-id={columnId}
-              onDragOver={(event) => handleDragOver(event, columnId)}
-              onDragLeave={(event) => handleDragLeave(event, columnId)}
-              onDrop={(event) => handleDrop(event, columnId)}
-            >
-              {/*
-                The level's own number, so the nesting is legible without
-                counting chips. Hidden from assistive technology because the
-                grip's label already says "level 2 of 3" in words.
-              */}
-              <span className="dt-group-chip-level" aria-hidden="true">
-                {index + 1}
-              </span>
-
-              {ghost ? (
-                <span className="dt-group-chip-name">{name}</span>
-              ) : (
-                <span
-                  className="dt-drag-handle dt-group-chip-name"
-                  draggable
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={held}
-                  aria-label={`${name}: ${labels.rowGroupLevel(name, index + 1, order.length)}. ${labels.reorderHint}`}
-                  title={labels.dragHint}
-                  onKeyDown={(event) => handleGripKeyDown(event, columnId, index)}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "move"
-                    event.dataTransfer.setData("text/plain", columnId)
-                    drop.start(columnId)
-                  }}
-                  onDragEnd={drop.end}
-                >
-                  {name}
+            return (
+              <li
+                key={columnId}
+                className={classNames(
+                  "dt-group-chip",
+                  ghost && "dt-group-chip-ghost",
+                  drop.draggedId === columnId && !ghost && "dt-panel-dragging",
+                  drop.slotId === columnId && "dt-drop-slot",
+                )}
+                data-column-id={columnId}
+                onDragOver={(event) => handleDragOver(event, columnId)}
+                onDragLeave={(event) => handleDragLeave(event, columnId)}
+                onDrop={(event) => handleDrop(event, columnId)}
+              >
+                {/*
+                  The level's own number, so the nesting is legible without
+                  counting chips. Hidden from assistive technology because the
+                  grip's label already says "level 2 of 3" in words.
+                */}
+                <span className="dt-group-chip-level" aria-hidden="true">
+                  {index + 1}
                 </span>
-              )}
 
-              {ghost ? null : (
-                <button
-                  type="button"
-                  className="dt-group-chip-remove"
-                  aria-label={labels.ungroupColumn(name)}
-                  title={labels.ungroupColumn(name)}
-                  onClick={() => grouping.remove(columnId)}
-                >
-                  <CloseIcon />
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                {ghost ? (
+                  <span className="dt-group-chip-name">{name}</span>
+                ) : (
+                  <span
+                    className="dt-drag-handle dt-group-chip-name"
+                    draggable
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={held}
+                    aria-label={`${name}: ${labels.rowGroupLevel(name, index + 1, order.length)}. ${labels.reorderHint}`}
+                    title={labels.dragHint}
+                    onKeyDown={(event) => handleGripKeyDown(event, columnId, index)}
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = "move"
+                      event.dataTransfer.setData("text/plain", columnId)
+                      drop.start(columnId)
+                    }}
+                    onDragEnd={drop.end}
+                  >
+                    {name}
+                  </span>
+                )}
+
+                {ghost ? null : (
+                  <button
+                    type="button"
+                    className="dt-group-chip-remove"
+                    aria-label={labels.ungroupColumn(name)}
+                    title={labels.ungroupColumn(name)}
+                    onClick={() => grouping.remove(columnId)}
+                  >
+                    <CloseIcon />
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </Flip>
 
       {/* The slot is decorative; what it means travels here instead, politely. */}
       <span className="dt-sr-only" role="status" aria-live="polite">

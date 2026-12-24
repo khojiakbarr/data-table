@@ -228,16 +228,19 @@ export function reachableRange(
  *
  * @param clientX - Pointer position from the drag event.
  * @param rect - The target's bounding box.
+ * @param isRtl - Whether columns run right to left, where an element starts at its right edge.
  * @returns The edge the pointer is nearest.
  */
 export function dropSideAt(
   clientX: number | undefined,
   rect: { left: number; width: number },
+  isRtl = false,
 ): DropSide {
   // A synthetic event may carry no coordinate. `NaN > x` is false, which would
   // silently pick "start"; saying so outright keeps the reason visible.
   if (!Number.isFinite(clientX) || rect.width === 0) return "start"
-  return (clientX as number) - rect.left > rect.width / 2 ? "end" : "start"
+  const isRightHalf = (clientX as number) - rect.left > rect.width / 2
+  return isRightHalf === isRtl ? "start" : "end"
 }
 
 /**

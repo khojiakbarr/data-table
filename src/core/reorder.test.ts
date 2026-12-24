@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   dropAtIndex,
+  dropSideAt,
   dropSlotId,
   leadColumn,
   moveColumn,
@@ -314,5 +315,14 @@ describe("pinnedFirstOrder", () => {
   it("renders a column named on both sides once, at the start", () => {
     // What TanStack does with it too: `getStartLeafColumns` reaches it first.
     expect(pinnedFirstOrder(ids, { start: ["b"], end: ["b"] })).toEqual(["b", "a", "c", "d"])
+  })
+})
+
+describe("the side a pointer is on", () => {
+  const rect = { left: 100, width: 80 }
+
+  it("starts at the left edge of a column, and at its right edge right to left", () => {
+    expect([dropSideAt(110, rect), dropSideAt(170, rect)]).toEqual(["start", "end"])
+    expect([dropSideAt(110, rect, true), dropSideAt(170, rect, true)]).toEqual(["end", "start"])
   })
 })

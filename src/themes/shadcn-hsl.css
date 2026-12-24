@@ -89,6 +89,7 @@
   --dt-fg: hsl(var(--foreground));
   --dt-muted-fg: hsl(var(--muted-foreground));
   --dt-border: hsl(var(--border));
+  --dt-input-border: hsl(var(--input));
   --dt-radius: var(--radius);
 
   --dt-header-bg: var(--table-header-bg, hsl(var(--muted)));

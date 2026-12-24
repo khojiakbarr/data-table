@@ -279,4 +279,14 @@ describe("the header checkbox in `page` header scope", () => {
     const both = withPageRows({ mode: "ids", ids: page1 }, page2, true)
     expect(selectionCount(both, undefined)).toBe(5)
   })
+
+  it("answers for a page of every row without comparing each id with each other one", () => {
+    // Unpaged, the page is the whole table: quadratic, these three took over half a minute at this size.
+    const everyRow = Array.from({ length: 100_000 }, (_, index) => `receipt-${index}`)
+    const started = performance.now()
+    const all = withPageRows(EMPTY_SELECTION, everyRow, true)
+    expect(pageHeaderState(all, everyRow)).toEqual({ checked: true, indeterminate: false })
+    expect(withPageRows(all, everyRow, false)).toEqual(EMPTY_SELECTION)
+    expect(performance.now() - started).toBeLessThan(2_000)
+  })
 })

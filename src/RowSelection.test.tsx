@@ -844,3 +844,41 @@ describe("a header checkbox scoped to the page", () => {
     expect(screen.getByTestId("bar-mode").textContent).toBe("ids")
   })
 })
+
+describe("select-all in a client tree", () => {
+  interface Part {
+    id: string
+    name: string
+    parts?: Part[]
+  }
+  const partHelper = createColumnHelper<DataTableFeatures, Part>()
+  const partColumns = [partHelper.accessor("name", { header: "Name" })]
+  const parts: Part[] = [
+    { id: "a", name: "a", parts: [{ id: "a1", name: "a1" }, { id: "a2", name: "a2" }] },
+    { id: "b", name: "b" },
+  ]
+
+  it("counts the same rows whichever branches are open", () => {
+    let tree!: DataTableInstance<Part>
+    function Tree() {
+      tree = useDataTable<Part>({
+        id: "tree",
+        data: parts,
+        columns: partColumns,
+        getRowId: (row) => row.id,
+        getSubRows: (row) => row.parts,
+        features: { selection: true },
+      })
+      return <DataTable instance={tree} />
+    }
+    render(<Tree />)
+
+    act(() => tree.selection.toggleAll(true))
+    expect(tree.selection.count).toBe(4)
+    act(() => tree.table.getRow("a").toggleExpanded())
+    expect(tree.selection.count).toBe(4)
+    act(() => tree.selection.toggleRow("a1", false))
+    act(() => tree.table.getRow("a").toggleExpanded())
+    expect(tree.selection.count).toBe(3)
+  })
+})

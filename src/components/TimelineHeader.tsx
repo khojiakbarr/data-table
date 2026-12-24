@@ -6,7 +6,7 @@ import { coveredMarks, cutMonths, dayMarks, monthSpans, pointX, type MonthSpan, 
 import { useIsomorphicLayoutEffect } from "../core/useIsomorphicLayoutEffect"
 import type { DataTableLabels } from "../types"
 
-interface TimelineHeaderProps<TData> {
+export interface TimelineHeaderProps<TData> {
   timeline: TimelineState<TData>
   labels: DataTableLabels
   /**
@@ -95,7 +95,7 @@ export function TimelineHeader<TData>({ timeline, labels, pinnedStartWidth }: Ti
     })
     observer.observe(viewport)
     return () => observer.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a pinned column resized is not a reason to scroll; pins that start or stop scrolling are
+    // `pinnedStartWidth` is not a dependency: a pinned column resized is not a reason to scroll; pins that start or stop scrolling are
   }, [scrollTo, scale, pinsScroll])
 
   return (

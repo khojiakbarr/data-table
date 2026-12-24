@@ -370,8 +370,9 @@ export function pageHeaderState(
   pageRowIds: readonly string[],
 ): { checked: boolean; indeterminate: boolean } {
   if (pageRowIds.length === 0) return { checked: false, indeterminate: false }
-  const ids = model.mode === "ids" ? model.ids : []
-  const selected = pageRowIds.filter((rowId) => ids.includes(rowId)).length
+  // Sets here and below: with no paging a "page" is every row, and a list scanned per row took a tick to half a minute.
+  const ids = new Set(model.mode === "ids" ? model.ids : [])
+  const selected = pageRowIds.filter((rowId) => ids.has(rowId)).length
   return {
     checked: selected === pageRowIds.length,
     indeterminate: selected > 0 && selected < pageRowIds.length,
@@ -407,11 +408,13 @@ export function withPageRows(
 ): SelectionModel {
   const ids = model.mode === "ids" ? model.ids : []
   if (selected) {
-    const added = pageRowIds.filter((rowId) => !ids.includes(rowId))
+    const held = new Set(ids)
+    const added = pageRowIds.filter((rowId) => !held.has(rowId))
     if (added.length === 0 && model.mode === "ids") return model
     return { mode: "ids", ids: [...ids, ...added] }
   }
-  const kept = ids.filter((rowId) => !pageRowIds.includes(rowId))
+  const page = new Set(pageRowIds)
+  const kept = ids.filter((rowId) => !page.has(rowId))
   if (kept.length === ids.length && model.mode === "ids") return model
   return kept.length === 0 ? EMPTY_SELECTION : { mode: "ids", ids: kept }
 }

@@ -1,6 +1,6 @@
 import type { DataTableLabels } from "../types"
 
-interface TableStatusProps {
+export interface TableStatusProps {
   loading: boolean
   error: unknown
   onRetry?: (() => void) | undefined
@@ -40,7 +40,7 @@ export function TableStatus({ loading, error, onRetry, labels }: TableStatusProp
  * @param widths - Rendered column widths, in order, filler included (0 for the filler).
  * @param count - How many skeleton rows to render.
  */
-interface SkeletonRowsProps {
+export interface SkeletonRowsProps {
   widths: number[]
   count: number
 }

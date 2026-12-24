@@ -37,11 +37,14 @@ export type { PaginationApi } from "./core/usePagination"
  * instead of reimplementing them.
  */
 export { HeaderCell } from "./components/HeaderCell"
+export type { HeaderCellProps } from "./components/HeaderCell"
 export { HeaderMenu } from "./components/HeaderMenu"
+export type { HeaderMenuProps } from "./components/HeaderMenu"
 export type { HeaderMenuPosition } from "./components/HeaderMenu"
 export { HeightGrip } from "./components/HeightGrip"
 export type { HeightGripProps } from "./components/HeightGrip"
 export { ColumnPanel } from "./components/ColumnPanel"
+export type { ColumnPanelProps } from "./components/ColumnPanel"
 export { TablePanel } from "./components/TablePanel"
 export type { PanelPresentation, PanelTab, TablePanelProps } from "./components/TablePanel"
 export { TableSideBar } from "./components/TableSideBar"
@@ -55,8 +58,11 @@ export type { RowGroupsZoneProps } from "./components/RowGroupsZone"
 export { FiltersTab } from "./components/FiltersTab"
 export type { FiltersTabProps } from "./components/FiltersTab"
 export { QuickSearch } from "./components/QuickSearch"
+export type { QuickSearchProps } from "./components/QuickSearch"
 export { DepthSpacer, ExpandToggle } from "./components/ExpandToggle"
+export type { ExpandToggleProps } from "./components/ExpandToggle"
 export { GroupBodyRow } from "./components/GroupBodyRow"
+export type { GroupBodyRowProps } from "./components/GroupBodyRow"
 /*
  * Cell editing. The editor and the menu are the two pieces a shell of its own
  * would otherwise rebuild — `CellEditor` holds the five kinds, the commit
@@ -90,6 +96,7 @@ export type {
   EditableDeclaration,
   EditableFacts,
   EditableKind,
+  EditabilityFacts,
   EditableRowPredicate,
   NotEditableReason,
   ParsedDraft,
@@ -117,9 +124,11 @@ export type { FilterPopoverProps } from "./components/FilterPopover"
 export { FilterValues } from "./components/FilterValues"
 export type { FilterValuesProps } from "./components/FilterValues"
 export { TablePagination } from "./components/TablePagination"
+export type { TablePaginationProps } from "./components/TablePagination"
 export { StatusBar } from "./components/StatusBar"
 export type { StatusBarProps } from "./components/StatusBar"
 export { SkeletonRows, TableStatus } from "./components/TableStatus"
+export type { TableStatusProps, SkeletonRowsProps } from "./components/TableStatus"
 export { TotalsFooter } from "./components/TotalsFooter"
 export type { TotalsFooterProps } from "./components/TotalsFooter"
 
@@ -192,7 +201,9 @@ export { ROW_NUMBER_COLUMN_ID, isRowNumberColumn, rowNumberAt } from "./core/row
  * scale's months — for a host that draws something of its own beside it.
  */
 export { TimelineHeader } from "./components/TimelineHeader"
+export type { TimelineHeaderProps } from "./components/TimelineHeader"
 export { TimelineCell } from "./components/TimelineCell"
+export type { TimelineCellProps } from "./components/TimelineCell"
 export {
   DEFAULT_DAY_WIDTH,
   MIN_BAR_WIDTH,
@@ -223,6 +234,8 @@ export type {
   TimelineState,
   TimelineTone,
   TimelineZoom,
+  ChipBox,
+  MarkBox,
 } from "./core/timeline"
 
 /*
@@ -267,8 +280,9 @@ export type {
 } from "./core/useSelection"
 export { SelectionCheckbox } from "./components/SelectionCheckbox"
 export type { SelectionCheckboxProps } from "./components/SelectionCheckbox"
-export { useIndeterminate } from "./core/useIndeterminate"
+export { useIndeterminate, type InputRef } from "./core/useIndeterminate"
 
+export { sortFn_dt } from "./core/sortFn"
 export { filterFn_dt, isBlankValue, resolveCondition } from "./core/filterFn"
 export type { ResolvedCondition } from "./core/filterFn"
 export { collectColumnFacts, collectFilterKinds, resolveFilterKind } from "./core/filterKinds"
@@ -300,7 +314,7 @@ export {
   rowMatchesSearch,
   searchNeedle,
 } from "./core/search"
-export type { PrunedSearchFields, SearchFieldsResult, SearchNeedle } from "./core/search"
+export type { PrunedSearchFields, SearchableRow, SearchFieldsResult, SearchNeedle } from "./core/search"
 export { useDebouncedValue } from "./core/useDebouncedValue"
 
 /* Helpers worth borrowing rather than rewriting. */
@@ -311,7 +325,7 @@ export {
   pinnedStyle,
   renderedLeafColumns,
 } from "./core/pinning"
-export type { HeaderPinning } from "./core/pinning"
+export type { HeaderPinning, LeafBuckets, PinnedBuckets } from "./core/pinning"
 export { buildColumnTree, groupVisibility, leafColumnsOfNode } from "./core/columnTree"
 export type {
   ColumnTreeGroup,
@@ -323,7 +337,7 @@ export { columnLabel } from "./core/columnLabel"
 export { dropAtIndex, dropSideAt, dropSlotId, moveColumn, reachableRange } from "./core/reorder"
 export type { DropSide } from "./core/reorder"
 export { useDropSlot } from "./core/useDropSlot"
-export type { DropSlot } from "./core/useDropSlot"
+export type { DropSlot, DropSlotOrder } from "./core/useDropSlot"
 export { measureColumnWidth, measureHeaderWidth } from "./core/autosize"
 export type { AutosizeBounds } from "./core/autosize"
 export { useAutosize } from "./core/useAutosize"
@@ -332,7 +346,7 @@ export type { FitColumnsOnLoad } from "./core/useFitOnLoad"
 export { useClampedPlacement } from "./core/useClampedPlacement"
 export type { ClampedPoint } from "./core/useClampedPlacement"
 export { clampColumnWidth, columnBounds } from "./core/sizing"
-export type { ColumnBounds } from "./core/sizing"
+export type { ColumnBounds, SizedColumn } from "./core/sizing"
 export { clampTableHeight, minTableHeight, tableHeightStep } from "./core/tableHeight"
 export { formatCount } from "./core/formatCount"
 export { localStorageLayout, noLayoutStorage, pruneLayout } from "./core/persistence"

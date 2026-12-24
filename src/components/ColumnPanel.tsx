@@ -19,7 +19,7 @@ import { TablePanel, type PanelTab } from "./TablePanel"
  * A shell that wants to choose the tab — or to open the panel on one column's
  * filter, or to dock it — renders {@link TablePanel} directly.
  */
-interface ColumnPanelProps<TData extends RowData> {
+export interface ColumnPanelProps<TData extends RowData> {
   instance: DataTableInstance<TData>
   labels: DataTableLabels
   onReorder: (draggedId: string, targetId: string, side: DropSide) => void

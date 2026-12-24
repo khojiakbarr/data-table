@@ -112,14 +112,14 @@ export function leafColumnsOf<TData extends RowData>(header: AnyHeader<TData>): 
     .map((leaf) => leaf.column)
 }
 
-interface PinnedBuckets<TData extends RowData> {
+export interface PinnedBuckets<TData extends RowData> {
   getStartVisibleLeafColumns: () => AnyColumn<TData>[]
   getCenterVisibleLeafColumns: () => AnyColumn<TData>[]
   getEndVisibleLeafColumns: () => AnyColumn<TData>[]
 }
 
 /** The same three buckets, before visibility is applied. */
-interface LeafBuckets<TData extends RowData> {
+export interface LeafBuckets<TData extends RowData> {
   getStartLeafColumns: () => AnyColumn<TData>[]
   getCenterLeafColumns: () => AnyColumn<TData>[]
   getEndLeafColumns: () => AnyColumn<TData>[]

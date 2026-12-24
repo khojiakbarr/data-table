@@ -14,13 +14,13 @@ import { useEffect, useState } from "react"
  *
  * @param value - The value to follow.
  * @param delayMs - How long the value must hold still before it is published.
- * @param publishToken - Bump this to publish the current value at once; see below.
+ * @param publishToken - Change this to publish the current value at once; see below.
  * @returns The last value that held still for `delayMs`, and the first one immediately.
  *
  * @example
  * const published = useDebouncedValue(layout.search.trim(), 300)
  */
-export function useDebouncedValue<T>(value: T, delayMs: number, publishToken: number = 0): T {
+export function useDebouncedValue<T>(value: T, delayMs: number, publishToken: number | string = 0): T {
   const [settled, setSettled] = useState(value)
   /*
    * The token a settled value belongs to. A caller that writes `value`

@@ -144,11 +144,11 @@ describe("header menu", () => {
 
   it("offers to unpin only a pinned column", async () => {
     render(<Table />)
-    let user = await openMenuFor(/beta: column actions/i)
+    const user = await openMenuFor(/beta: column actions/i)
     expect(screen.queryByRole("menuitem", { name: /^unpin$/i })).toBeNull()
 
     await user.click(screen.getByRole("menuitem", { name: /pin to end/i }))
-    user = await openMenuFor(/beta: column actions/i)
+    await openMenuFor(/beta: column actions/i)
     expect(screen.getByRole("menuitem", { name: /^unpin$/i })).toBeInTheDocument()
   })
 

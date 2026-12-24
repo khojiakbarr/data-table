@@ -4,6 +4,7 @@ import { classNames } from "../core/classNames"
 import { columnLabel } from "../core/columnLabel"
 import { moveColumn, type DropSide } from "../core/reorder"
 import { useDropSlot } from "../core/useDropSlot"
+import { useFocusFallback } from "../core/useFocusFallback"
 import { useIsomorphicLayoutEffect } from "../core/useIsomorphicLayoutEffect"
 import type { DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
@@ -57,6 +58,9 @@ export function RowGroupsZone<TData extends RowData>({
   incomingColumnId,
 }: RowGroupsZoneProps<TData>) {
   const { table, grouping } = instance
+  const sectionRef = useRef<HTMLElement>(null)
+  // "Clear" and a chip's own ✕ are gone once they are pressed.
+  const keepsFocus = useFocusFallback(() => sectionRef.current)
   const grouped = grouping.columns
 
   /*
@@ -291,7 +295,13 @@ export function RowGroupsZone<TData extends RowData>({
   const chips = showGhost ? order : grouped
 
   return (
-    <section className="dt-rowgroups" aria-label={labels.rowGroupsTitle}>
+    <section
+      className="dt-rowgroups"
+      aria-label={labels.rowGroupsTitle}
+      ref={sectionRef}
+      tabIndex={-1}
+      {...keepsFocus}
+    >
       <div className="dt-panel-head">
         <span>{labels.rowGroupsTitle}</span>
         <span className="dt-spacer" />

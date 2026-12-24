@@ -28,7 +28,7 @@ import { watchScrollEdges } from "../core/scrollEdges"
 import { useUnboundedViewport } from "../core/useUnboundedViewport"
 import type { DataTableInstance } from "../useDataTable"
 import { defaultCellEditingLabels } from "../labels/editing"
-import type { CardSlot, DataTableLabels, RowsLayout, FiltersPanelSlot, RowTone } from "../types"
+import type { DataTableLabels, RowsLayout, FiltersPanelSlot, RowTone } from "../types"
 
 export type { FiltersPanelSlot } from "../types"
 import { useInfiniteRows } from "../core/useInfiniteRows"
@@ -218,7 +218,7 @@ export interface DataTableProps<TData extends RowData> {
   /**
    * How the rows are drawn. `"table"`, the default, is the table. `"cards"`
    * draws each row as a card laid out from its columns' `meta.card` (see
-   * {@link CardSlot}) — the shape of a list on a phone. `"auto"` draws cards
+   * `CardSlot`) — the shape of a list on a phone. `"auto"` draws cards
    * while the table is narrower than `cardBreakpoint`, and the table
    * otherwise; the table's own width decides, not the window's.
    *
@@ -662,8 +662,11 @@ export function DataTable<TData extends RowData>({
     // Only once the popover is really gone, and only for a close this
     // component asked for: a first render, or the popover opening, must not
     // pull the focus anywhere.
-    if (filterAt !== null || columnId === null) return
+    if (filterAt !== null || menu !== null || columnId === null) return
     restoreFocusRef.current = null
+    // Whatever opened in the menu's place — a filter's field in the side panel — has taken the focus itself.
+    const { activeElement, body } = tableRef.current?.ownerDocument ?? {}
+    if (activeElement && activeElement !== body) return
     /*
      * Matched by walking the headers rather than by a `[data-column-id="…"]`
      * selector: a column id is whatever the host's accessor or header string
@@ -674,7 +677,26 @@ export function DataTable<TData extends RowData>({
       header.querySelector<HTMLButtonElement>(".dt-kebab")?.focus()
       return
     }
-  }, [filterAt])
+  }, [filterAt, menu])
+
+  /*
+   * The column menu's focus goes back to its ⋮ by the same road, and by column
+   * id rather than by element: pinning or moving the column mounts its header
+   * somewhere else. Only when the menu still had the focus — a click or a Tab
+   * that closed it has already put the focus where the user wants it.
+   */
+  const closeMenu = useCallback(() => {
+    const root = rootRef.current
+    if (menu !== null && root?.querySelector(".dt-menu")?.contains(root.ownerDocument.activeElement)) {
+      restoreFocusRef.current = menu.columnId
+    }
+    setMenu(null)
+  }, [menu])
+
+  // A column built from data can leave while its menu or its filter is open: they leave with it.
+  const isGone = (columnId: string) => !table.getAllLeafColumns().some((column) => column.id === columnId)
+  if (menu !== null && isGone(menu.columnId)) setMenu(null)
+  if (filterAt !== null && isGone(filterAt.columnId)) setFilterAt(null)
 
   /**
    * Whether a column has a filter editor to offer at all.
@@ -1432,7 +1454,7 @@ export function DataTable<TData extends RowData>({
                   })
               : undefined
           }
-          onClose={() => setMenu(null)}
+          onClose={closeMenu}
         />
       ) : null}
 

@@ -13,7 +13,7 @@ import {
 import { warnOnce } from "../core/warnOnce"
 import { placedMarkers } from "./TimelineHeader"
 
-interface TimelineCellProps<TData> {
+export interface TimelineCellProps<TData> {
   timeline: TimelineState<TData>
   /**
    * The record whose items are drawn. None for a group row, which carries the

@@ -295,6 +295,12 @@ describe("describeCondition", () => {
     expect(describeCondition({ kind: "boolean", field: "b", op: "is", value: false }, labels)).toBe("False")
   })
 
+  it("tells a list filter by the names its column declares", () => {
+    const values = [{ value: "closed", label: "Yopilgan" }, { value: "open" }]
+    expect(describeCondition({ kind: "list", field: "s", op: "in", values: ["closed", "open"] }, labels, values))
+      .toBe("Is any of Yopilgan, open")
+  })
+
   it("describes blankness with its operator alone", () => {
     expect(describeCondition({ kind: "text", field: "a", op: "notBlank" }, labels)).toBe("Is not blank")
   })

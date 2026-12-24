@@ -73,6 +73,7 @@
   --dt-fg: var(--foreground);
   --dt-muted-fg: var(--muted-foreground);
   --dt-border: var(--border);
+  --dt-input-border: var(--input);
   --dt-radius: var(--radius);
 
   --dt-header-bg: var(--table-header-bg, var(--muted));

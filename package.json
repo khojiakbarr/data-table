@@ -1,6 +1,6 @@
 {
   "name": "@hojiakbar_dev/data-table",
-  "version": "0.20.5",
+  "version": "0.21.0",
   "description": "Headless-first React data table: nested column groups, expandable rows, column pinning, resizing, reordering, sorting and per-table persisted layout.",
   "keywords": [
     "accordion",
@@ -45,23 +45,35 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "default": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css",
-    "./themes/shadcn.css": "./dist/themes/shadcn.css",
-    "./themes/shadcn-hsl.css": "./dist/themes/shadcn-hsl.css"
+    "./styles.css": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./themes/shadcn.css": {
+      "types": "./dist/themes/shadcn.css.d.ts",
+      "default": "./dist/themes/shadcn.css"
+    },
+    "./themes/shadcn-hsl.css": {
+      "types": "./dist/themes/shadcn-hsl.css.d.ts",
+      "default": "./dist/themes/shadcn-hsl.css"
+    },
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && mkdir -p dist/themes && cp src/themes/*.css dist/themes/",
+    "build": "tsc -b && vite build",
     "build:demo": "vite build --config vite.demo.config.ts",
     "typecheck": "tsc -b",
+    "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepublishOnly": "pnpm run build && pnpm run test"
+    "check:package": "publint --strict && attw --pack --profile esm-only --exclude-entrypoints styles.css themes/shadcn.css themes/shadcn-hsl.css",
+    "prepublishOnly": "pnpm run build && pnpm run check:package && pnpm run test"
   },
   "peerDependencies": {
     "@tanstack/react-table": "^9.0.0",
@@ -70,6 +82,8 @@
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@eslint/js": "^10.0.1",
     "@tanstack/react-table": "^9.2.4",
     "@tanstack/react-virtual": "3.14.10",
     "@testing-library/jest-dom": "^7.0.1",
@@ -79,10 +93,14 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^30.0.1",
+    "publint": "^0.3.25",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "typescript": "~6.0.2",
+    "typescript-eslint": "^8.77.0",
     "vite": "^8.3.0",
     "vite-plugin-dts": "^4.5.4",
     "vitest": "^5.0.0"

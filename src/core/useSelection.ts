@@ -214,9 +214,11 @@ export function useSelection({
    */
   // Another table — the same component kept mounted under a new `id` — is another scope: its rows are not these.
   const scope = useMemo(() => `${id}\u001f${selectionScopeOf(query)}`, [id, query])
-  const scopeRef = useRef(scope)
-  if (scopeRef.current !== scope) {
-    scopeRef.current = scope
+  // State and not a ref: React may throw this render away (a transition whose tree suspends) and start over, and a
+  // ref written in it would have the second try believe the reset had been done.
+  const [shownScope, setShownScope] = useState(scope)
+  if (shownScope !== scope) {
+    setShownScope(scope)
     // Guarded, so a table nobody has selected anything in does not re-render
     // on every filter change for a state that is already empty.
     if (!isSelectionEmpty(model)) setModel(EMPTY_SELECTION)

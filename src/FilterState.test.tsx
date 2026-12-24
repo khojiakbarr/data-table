@@ -103,14 +103,19 @@ describe("filter mutators", () => {
     expect(result.current.pagination.pageIndex).toBe(0)
   })
 
-  it("setSearch stores the raw text and resets the page", () => {
+  it("setSearch stores the raw text at once, and goes to the first page when it settles", () => {
+    vi.useFakeTimers()
     const { result } = setup("f5")
     act(() => result.current.pagination.setPageIndex(4))
 
     act(() => result.current.filtering.setSearch("kr 102 "))
-
     expect(result.current.filtering.search).toBe("kr 102 ")
+    // Not yet: page 1 of the old search is a request nobody asked for.
+    expect(result.current.pagination.pageIndex).toBe(4)
+
+    act(() => vi.advanceTimersByTime(300))
     expect(result.current.pagination.pageIndex).toBe(0)
+    vi.useRealTimers()
   })
 
   it("clearAll clears conditions and search together, and resets the page", () => {

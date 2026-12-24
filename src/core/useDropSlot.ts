@@ -114,13 +114,14 @@ export function useDropSlot(order: DropSlotOrder): DropSlot {
    * added later, on this surface or another, can hide the event from this
    * hook with `stopPropagation()`.
    *
-   * Scoped to `drag?.draggedId` rather than to every change of `drag`: `over`
+   * Scoped to `draggedId` rather than to every change of `drag`: `over`
    * and `moveTo` update `drag.target` on nearly every `dragover`, and
    * tearing this listener down and back up that often would be pure waste for
    * a pair of listeners that only ever need to exist once per drag.
    */
+  const draggedId = drag?.draggedId ?? null
   useEffect(() => {
-    if (drag === null) return
+    if (draggedId === null) return
     const clear = () => setDrag(null)
     document.addEventListener("dragend", clear, { capture: true })
     document.addEventListener("drop", clear, { capture: true })
@@ -128,7 +129,7 @@ export function useDropSlot(order: DropSlotOrder): DropSlot {
       document.removeEventListener("dragend", clear, { capture: true })
       document.removeEventListener("drop", clear, { capture: true })
     }
-  }, [drag?.draggedId])
+  }, [draggedId])
 
   /** The order this particular column is moving within. */
   const orderFor = (draggedId: string): readonly string[] =>
@@ -152,7 +153,7 @@ export function useDropSlot(order: DropSlotOrder): DropSlot {
           : null
 
   return {
-    draggedId: drag?.draggedId ?? null,
+    draggedId,
     slotId,
     slotIndex: slotId === null || activeOrder === null ? -1 : activeOrder.indexOf(slotId),
     isKeyboardGrab: drag?.keyboard ?? false,
@@ -162,7 +163,10 @@ export function useDropSlot(order: DropSlotOrder): DropSlot {
 
     over: (targetId, side) =>
       setDrag((current) =>
-        current === null ? null : { ...current, target: { id: targetId, side } },
+        // `dragover` fires many times a second over one spot, and a new object each time re-rendered every row.
+        current === null || (current.target?.id === targetId && current.target.side === side)
+          ? current
+          : { ...current, target: { id: targetId, side } },
       ),
 
     moveTo: (index) =>

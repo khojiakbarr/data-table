@@ -75,6 +75,12 @@ export interface OpenCellEditor<TData> {
    * the edit was "from".
    */
   previous: unknown
+  /**
+   * What the host's own data held then. Apart from `previous` while an earlier
+   * edit of the same cell still stands in for it: that is what the host's data
+   * is watched for, or a second quick edit would fall back to the first value.
+   */
+  hostValue: unknown
   /** The column's name, for the field's accessible name and for any notice. */
   name: string
   choices?: readonly FilterValueOption[] | undefined
@@ -100,7 +106,10 @@ interface EditRecord {
   kind: EditableKind
   name: string
   value: unknown
-  previous: unknown
+  /** The host's own value when the editor opened; see {@link OpenCellEditor.hostValue}. */
+  hostValue: unknown
+  /** The record this edit was settled on. Another one in its place is the host's answer, whatever it holds. */
+  settledOn?: unknown
   pending: boolean
 }
 
@@ -207,6 +216,21 @@ export function useCellEditing<TData extends RowData>({
   const [editor, setEditor] = useState<OpenCellEditor<TData> | null>(null)
   const [edits, setEdits] = useState<ReadonlyMap<string, EditRecord>>(() => new Map())
   const [notice, setNotice] = useState<EditNotice | null>(null)
+  /*
+   * Another id is another table: `stock-${warehouseId}` keeps the component
+   * mounted, and the same row id in the next warehouse is another record. One
+   * table's edit must not be drawn over the other's cell, nor its open editor
+   * commit through the other's `onCellEdit`.
+   */
+  const [editingFor, setEditingFor] = useState(instance.id)
+  if (editingFor !== instance.id) {
+    setEditingFor(instance.id)
+    setMenu(null)
+    setFocusCell(null)
+    setEditor(null)
+    setEdits(new Map())
+    setNotice(null)
+  }
 
   /**
    * The DOM node for whichever cell {@link focusCell} currently names, kept by
@@ -282,7 +306,7 @@ export function useCellEditing<TData extends RowData>({
     (rowId: string, columnId: string, own: unknown): CellOverride | undefined => {
       const record = editsRef.current.get(cellEditKey({ rowId, columnId }))
       if (record === undefined) return undefined
-      if (!record.pending && !namesSameValue(own, record.previous, record.kind)) return undefined
+      if (!record.pending && !namesSameValue(own, record.hostValue, record.kind)) return undefined
       return { value: record.value, pending: record.pending }
     },
     [],
@@ -361,6 +385,7 @@ export function useCellEditing<TData extends RowData>({
       row: row.original,
       kind: verdict.kind,
       previous: shown === undefined ? own : shown.value,
+      hostValue: own,
       name: columnLabel(cell.columnId, column?.columnDef.header, column?.columnDef.meta?.label),
       choices: column?.columnDef.meta?.values,
     })
@@ -419,7 +444,7 @@ export function useCellEditing<TData extends RowData>({
         kind: open.kind,
         name: open.name,
         value,
-        previous: open.previous,
+        hostValue: open.hostValue,
         pending: true,
       }
       setEdits((current) => new Map(current).set(key, record))
@@ -431,7 +456,8 @@ export function useCellEditing<TData extends RowData>({
           // edit to the same cell may have replaced it. Neither is ours to
           // mark settled.
           if (held !== record) return current
-          return new Map(current).set(key, { ...record, pending: false })
+          const settledOn = latest.current.rows.find((row) => row.id === open.cell.rowId)?.original
+          return new Map(current).set(key, { ...record, pending: false, settledOn })
         })
         // A success answers the failure the user was looking at. Anything else
         // they have not read yet stays until they dismiss it.
@@ -578,7 +604,10 @@ export function useCellEditing<TData extends RowData>({
         if (samePage && table.filtering.isFiltered && vanished === undefined) vanished = record
         continue
       }
-      if (!namesSameValue(cellValue(row, record.cell.columnId), record.previous, record.kind)) {
+      // The host has answered: with another value, or with the row afresh and the value it started from — a server
+      // that trims "Foo " back to "Foo" must not leave "Foo " on screen.
+      const isAnswered = row.original !== record.settledOn
+      if (isAnswered || !namesSameValue(cellValue(row, record.cell.columnId), record.hostValue, record.kind)) {
         retired.push(record)
       }
     }

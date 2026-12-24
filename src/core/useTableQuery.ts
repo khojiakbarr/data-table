@@ -5,6 +5,8 @@ import { buildQuery, queriesEqual, type TableQuery, type TableSearch } from "./q
 
 /** Inputs to {@link useTableQuery}. */
 export interface UseTableQueryOptions {
+  /** The table asking. Another id asks again, even with the same query. */
+  id: string
   /**
    * The sort order, which must be identity-stable across renders that did not
    * change it — otherwise every render produces a new query and a host keyed
@@ -69,6 +71,7 @@ export interface UseTableQueryOptions {
  * const { data } = useQuery({ queryKey: ["rows", query], queryFn: fetchRows })
  */
 export function useTableQuery({
+  id,
   sorting,
   filters,
   search,
@@ -95,9 +98,10 @@ export function useTableQuery({
     onQueryChangeRef.current = onQueryChange
   })
 
+  // A new table asks its own question even when it is worded like the last one's.
   useEffect(() => {
     onQueryChangeRef.current?.(query)
-  }, [query])
+  }, [id, query])
 
   return query
 }

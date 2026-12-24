@@ -104,6 +104,9 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      - name: Check the package
+        run: pnpm run check:package
+
       # `npm publish`, not `pnpm publish`: the OIDC exchange lives in the npm
       # CLI. `--access public` is already in package.json's publishConfig, and
       # provenance is attached automatically on a trusted publish, so neither

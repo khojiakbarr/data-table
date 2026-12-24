@@ -20,7 +20,13 @@ concurrency:
 
 jobs:
   check:
+    name: React ${{ matrix.react }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both versions `peerDependencies` promises. The lockfile holds 19; 18 is put in its place below.
+        react: [18, 19]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,8 +39,15 @@ jobs:
           cache: true
           require-lockfile: true
 
+      - name: Install React 18
+        if: matrix.react == 18
+        run: pnpm add --save-dev react@18 react-dom@18 @types/react@18 @types/react-dom@18
+
       - name: Typecheck
         run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
 
       - name: Test
         run: pnpm test
@@ -44,3 +57,8 @@ jobs:
       # otherwise surface for the first time during a release.
       - name: Build
         run: pnpm run build
+
+      # What a consumer installs: the exports map, and types that resolve under
+      # `node16`/`nodenext` as well as a bundler.
+      - name: Check the package
+        run: pnpm run check:package

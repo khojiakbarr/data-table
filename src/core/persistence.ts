@@ -102,6 +102,8 @@ export function pruneLayout(
   knownColumnIds: readonly string[],
   filterKinds?: ReadonlyMap<string, FilterKind | false> | undefined,
 ): Partial<TableLayout> {
+  // A stored string, number or `null` is nobody's layout: read as none, rather than taking the table down on every mount.
+  if (typeof stored !== "object" || stored === null) return {}
   const known = new Set(knownColumnIds)
   const keepKeys = <TValue,>(
     record: Record<string, TValue> | undefined,
@@ -153,10 +155,10 @@ export function pruneLayout(
     // `{ start: "oops" }` would otherwise reach `.filter` on a string.
     const start = stored.columnPinning.start
     const end = stored.columnPinning.end
-    pruned.columnPinning = {
-      start: (Array.isArray(start) ? start : []).filter((id) => known.has(id)),
-      end: (Array.isArray(end) ? end : []).filter((id) => known.has(id)),
-    }
+    // Once each, and on one side: an id named twice draws its column twice.
+    const pinnedStart = [...new Set(Array.isArray(start) ? start : [])].filter((id) => known.has(id))
+    const pinnedEnd = [...new Set(Array.isArray(end) ? end : [])].filter((id) => known.has(id) && !pinnedStart.includes(id))
+    pruned.columnPinning = { start: pinnedStart, end: pinnedEnd }
   }
   if (Array.isArray(stored.sorting)) {
     // An element can be malformed as well as the container, and `sorting` is

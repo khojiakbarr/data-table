@@ -64,6 +64,9 @@ export function isGroupRow(row: unknown): row is GroupRow {
   )
 }
 
+/** Keeps a group's id out of the way of the host's own: `1` as a group key and `"1"` as a record's id are not one row. */
+const GROUP_ID_PREFIX = "dt-group:"
+
 /**
  * The id a group row is keyed by: its key path, joined.
  *
@@ -82,10 +85,10 @@ export function isGroupRow(row: unknown): row is GroupRow {
  * @returns A string id, unique among the paths of one grouped table.
  *
  * @example
- * groupRowId(["received", 42]) // '"received"/42'
+ * groupRowId(["received", 42]) // 'dt-group:"received"/42'
  */
 export function groupRowId(path: readonly FilterValue[]): string {
-  return path.map((key) => JSON.stringify(key)).join("/")
+  return GROUP_ID_PREFIX + path.map((key) => JSON.stringify(key)).join("/")
 }
 
 /**

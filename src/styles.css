@@ -16,11 +16,15 @@
  */
 
 .dt-root {
+  /* What the browser draws itself — scrollbars, checkboxes, a date field's calendar — in the table's own theme. */
+  color-scheme: light;
+
   /* surface */
   --dt-bg: #ffffff;
   --dt-fg: #18181b;
-  --dt-muted-fg: #71717a;
+  --dt-muted-fg: #6b6b74; /* 4.8:1 on --dt-row-hover, where most of it is read */
   --dt-border: #e4e4e7;
+  --dt-input-border: #8b8b94; /* 3:1 against --dt-bg: the edge is all that says "type here" */
   --dt-radius: 8px;
 
   /* header */
@@ -416,10 +420,12 @@
 
 @media (prefers-color-scheme: dark) {
   .dt-root:not([data-dt-theme="light"]) {
+    color-scheme: dark;
     --dt-bg: #18181b;
     --dt-fg: #fafafa;
     --dt-muted-fg: #a1a1aa;
     --dt-border: #2e2e33;
+    --dt-input-border: #71717a;
     --dt-header-bg: #1f1f23;
     --dt-header-fg: #a1a1aa;
     --dt-row-hover: #232327;
@@ -434,10 +440,12 @@
 }
 
 .dt-root[data-dt-theme="dark"] {
+  color-scheme: dark;
   --dt-bg: #18181b;
   --dt-fg: #fafafa;
   --dt-muted-fg: #a1a1aa;
   --dt-border: #2e2e33;
+  --dt-input-border: #71717a;
   --dt-header-bg: #1f1f23;
   --dt-header-fg: #a1a1aa;
   --dt-row-hover: #232327;
@@ -617,7 +625,7 @@
  * with virtualisation the DOM holds only a window, so the first rendered row
  * is rarely the first row — and the spacers take child slots of their own.
  */
-.dt-striped .dt-tr[data-parity="odd"] .dt-td {
+.dt-striped > :where(tbody) > .dt-tr[data-parity="odd"] > .dt-td {
   background: var(--dt-row-stripe);
 }
 
@@ -1844,6 +1852,11 @@
   transform: rotate(90deg);
 }
 
+/* Closed, it points the way the rows open: to the left where they run right to left. */
+.dt-expand-icon:dir(rtl):not(.dt-expand-open) {
+  transform: rotate(180deg);
+}
+
 .dt-depth-spacer {
   flex: none;
   display: inline-block;
@@ -1851,7 +1864,7 @@
 
 /*
  * The plain rule covers the unstriped case at (0,2,0). Striping's own rule
- * (`.dt-striped .dt-tr[data-parity="odd"] .dt-td`, above) is (0,4,0) and
+ * (`.dt-striped > … > .dt-tr[data-parity="odd"] > .dt-td`, above) is (0,4,0) and
  * would otherwise beat this one whenever an odd-positioned row is expanded
  * — BodyRow.tsx puts both `data-parity="odd"` and `dt-tr-expanded` on the
  * same <tr>. The second selector ties that specificity (four simple
@@ -1859,7 +1872,7 @@
  * by staying after the striping rule in source order.
  */
 .dt-tr-expanded .dt-td,
-.dt-striped .dt-tr.dt-tr-expanded .dt-td {
+.dt-striped > :where(tbody) > .dt-tr.dt-tr-expanded > .dt-td {
   background: var(--dt-row-hover);
 }
 
@@ -1874,10 +1887,10 @@
   font-weight: 600;
 }
 
-/* Ties the striping rule's (0,4,0) — `.dt-striped .dt-tr[data-parity="odd"]
+/* Ties the striping rule's (0,4,0) — `.dt-striped > … > .dt-tr[data-parity="odd"]
    .dt-td` — with four simple selectors of its own, and wins the tie by coming
    later in source order. The same tie-break `.dt-tr-expanded` uses above. */
-.dt-striped .dt-tr.dt-group-row .dt-td {
+.dt-striped > :where(tbody) > .dt-tr.dt-group-row > .dt-td {
   background: var(--dt-row-hover);
 }
 
@@ -1988,6 +2001,14 @@
 .dt-kebab:focus-visible {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* A finger cannot hover, and a trigger it cannot see is a menu it cannot open. */
+@media (hover: none) {
+  .dt-kebab {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .dt-kebab:focus-visible {
@@ -2156,7 +2177,7 @@
 .dt-filter-input {
   height: 28px;
   padding-inline: 6px;
-  border: 1px solid var(--dt-border);
+  border: 1px solid var(--dt-input-border);
   border-radius: 6px;
   background: var(--dt-bg);
   color: var(--dt-fg);
@@ -2267,7 +2288,7 @@
   to { background-position: 140% 0; }
 }
 
-.dt-loading tbody {
+.dt-loading > .dt-table > tbody {
   opacity: 0.6;
   transition: opacity 200ms ease;
 }
@@ -2510,6 +2531,11 @@
   padding-top: 4px;
   border-top: 1px solid var(--dt-border);
   background: var(--dt-bg);
+}
+
+/* Focused only when the control that held the focus is gone; there is nothing on it to press. */
+.dt-rowgroups:focus {
+  outline: none;
 }
 
 .dt-rowgroups-list {
@@ -2907,12 +2933,12 @@
  * and group rows' own rules do above. A hovered row still says so.
  */
 .dt-tr[data-dt-tone="strong"] .dt-td,
-.dt-striped .dt-tr[data-dt-tone="strong"] .dt-td {
+.dt-striped > :where(tbody) > .dt-tr[data-dt-tone="strong"] > .dt-td {
   background: var(--dt-row-strong-bg);
 }
 
 .dt-tr[data-dt-tone="soft"] .dt-td,
-.dt-striped .dt-tr[data-dt-tone="soft"] .dt-td {
+.dt-striped > :where(tbody) > .dt-tr[data-dt-tone="soft"] > .dt-td {
   background: var(--dt-row-soft-bg);
 }
 

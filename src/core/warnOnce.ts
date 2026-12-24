@@ -17,5 +17,6 @@ const warned = new Set<string>()
 export function warnOnce(message: string): void {
   if (warned.has(message)) return
   warned.add(message)
+  // eslint-disable-next-line no-console -- the one place the table speaks to its developer
   console.warn(message)
 }

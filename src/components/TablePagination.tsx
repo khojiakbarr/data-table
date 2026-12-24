@@ -4,7 +4,7 @@ import { formatCount } from "../core/formatCount"
 import type { DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
 
-interface TablePaginationProps<TData extends RowData> {
+export interface TablePaginationProps<TData extends RowData> {
   instance: DataTableInstance<TData>
   labels: DataTableLabels
 }

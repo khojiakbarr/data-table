@@ -41,7 +41,12 @@ describe("isGroupRow", () => {
 
 describe("groupRowId", () => {
   it("is the key path, joined", () => {
-    expect(groupRowId(["received", "Acme"])).toBe('"received"/"Acme"')
+    expect(groupRowId(["received", "Acme"])).toBe('dt-group:"received"/"Acme"')
+  })
+
+  it("never equals a record's own id", () => {
+    // Group 1 and record "1" on one page were one React key: rows drawn twice, and left behind after a refetch.
+    expect(groupRowId([1])).not.toBe("1")
   })
 
   it("keeps two different paths apart when a key contains the separator", () => {

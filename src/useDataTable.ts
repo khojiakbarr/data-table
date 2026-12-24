@@ -45,6 +45,7 @@ import {
 } from "./core/selection"
 import { useSelection, type SelectionChange } from "./core/useSelection"
 import { filterFn_dt } from "./core/filterFn"
+import { sortFn_dt } from "./core/sortFn"
 import { collectFilterKinds } from "./core/filterKinds"
 import {
   pruneFilters,
@@ -639,10 +640,21 @@ export function useDataTable<TData extends RowData>({
     [data],
   )
 
-  const filterKinds = useMemo<ReadonlyMap<string, FilterKind | false>>(
-    () => collectFilterKinds(columns, sampleRows),
-    [columns, sampleRows],
-  )
+  /*
+   * With no rows at all there is nothing to learn a column's kind from, so the
+   * last rows' answer stands: a server filter that matches nothing would take
+   * its own column off the Filters tab, where it has to be cleared. A ref is
+   * enough — it only ever remembers, so a render React discards
+   * leaves nothing behind that is not true.
+   */
+  const learntKindsRef = useRef<{ id: string; kinds: ReadonlyMap<string, FilterKind | false> }>({ id, kinds: new Map() })
+  const filterKinds = useMemo<ReadonlyMap<string, FilterKind | false>>(() => {
+    const learnt = sampleRows.length === 0 && learntKindsRef.current.id === id ? learntKindsRef.current.kinds : []
+    const defined = new Set(leafIdsOf(columns))
+    const kinds = new Map([...learnt, ...collectFilterKinds(columns, sampleRows)].filter(([columnId]) => defined.has(columnId)))
+    learntKindsRef.current = { id, kinds }
+    return kinds
+  }, [id, columns, sampleRows])
 
   const {
     layout,
@@ -719,10 +731,13 @@ export function useDataTable<TData extends RowData>({
    * the user is on describes a result set that no longer exists. The page is
    * reset here rather than in `useArrangement`, which does not own it.
    */
+  const [publishToken, setPublishToken] = useState(0)
+  const publishNow = useCallback(() => setPublishToken((token) => token + 1), [])
   const resetLayout = useCallback(() => {
     resetArrangement()
     resetPage()
-  }, [resetArrangement, resetPage])
+    publishNow() // the search is cleared by a click, not typed away: one query, not the old search's first page as well
+  }, [resetArrangement, resetPage, publishNow])
 
   /*
    * The table's own height, as the grip (or a host control) last left it.
@@ -788,9 +803,8 @@ export function useDataTable<TData extends RowData>({
        * subsequent render.
        */
       updateSlice("search", typeof text === "string" ? text : "")
-      resetPage()
     },
-    [filteringEnabled, updateSlice, resetPage],
+    [filteringEnabled, updateSlice],
   )
 
   /*
@@ -1208,9 +1222,10 @@ export function useDataTable<TData extends RowData>({
    * the page and the open branches were the last table's, so it starts on
    * its first page with every branch closed, as a mount would.
    */
-  const shownIdRef = useRef(id)
-  if (shownIdRef.current !== id) {
-    shownIdRef.current = id
+  // State and not a ref, which a render React discards would leave claiming the reset was done; see `useSelection`.
+  const [shownId, setShownId] = useState(id)
+  if (shownId !== id) {
+    setShownId(id)
     resetPage()
     setExpanded({})
   }
@@ -1368,7 +1383,7 @@ export function useDataTable<TData extends RowData>({
     }
     resolvedSearchFieldsRef.current = next
     return next
-  }, [filteringEnabled, filteringOptions?.searchFields, columns, sampleRows, layout.columnVisibility])
+  }, [id, filteringEnabled, filteringOptions?.searchFields, columns, sampleRows, layout.columnVisibility])
 
   /*
    * Bumped by the programmatic writers — `clearAll` and `setModel` — and by
@@ -1378,9 +1393,8 @@ export function useDataTable<TData extends RowData>({
    * round-trip and showed a two-step settle on every "Clear all" click and
    * every URL restore. A keystroke leaves the token alone and goes on waiting
    * out `debounceMs`, which is the whole point of the debounce.
+   * (`publishNow` is declared above `resetLayout`, its first caller.)
    */
-  const [publishToken, setPublishToken] = useState(0)
-  const publishNow = useCallback(() => setPublishToken((token) => token + 1), [])
 
   /*
    * `layout.search` holds the raw text and is written on every keystroke, which
@@ -1396,8 +1410,17 @@ export function useDataTable<TData extends RowData>({
   const searchText = useDebouncedValue(
     layout.search.trim(),
     filteringOptions?.debounceMs ?? DEFAULT_SEARCH_DEBOUNCE_MS,
-    publishToken,
+    `${id}\u001f${publishToken}`, // another table's search is published with it, never the last one's
   )
+  /*
+   * Back to the first page when the search does settle, not on each keystroke:
+   * typing on page 6 used to ask for page 1 of the OLD search first.
+   */
+  const [pagedSearch, setPagedSearch] = useState(searchText)
+  if (pagedSearch !== searchText) {
+    setPagedSearch(searchText)
+    resetPage()
+  }
   // An empty field list means search is off: the client has nothing to match
   // against, so the wire carries `null` rather than a term no backend could honour.
   const search = useMemo<TableSearch | null>(
@@ -1433,6 +1456,7 @@ export function useDataTable<TData extends RowData>({
    */
   const columnFilters = useMemo<ColumnFiltersState>(
     () => layout.filters.map((condition) => ({ id: condition.field, value: condition })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `resolvedSearchFields` re-runs the filter; see above
     [layout.filters, resolvedSearchFields],
   )
 
@@ -1675,6 +1699,7 @@ export function useDataTable<TData extends RowData>({
        * escape hatch away.
        */
       filterFn: "dt",
+      sortFn: sortFn_dt,
     },
     enableSorting: flags.sorting,
     /*
@@ -1812,7 +1837,10 @@ export function useDataTable<TData extends RowData>({
            * not name, so a fallback built from the visible columns alone would
            * send every hidden one to the end of the table on the first drag.
            */
-          const order = current.length ? current : pinnedFirstOrder(columnIds, layout.columnPinning)
+          // A column built from data may be in the table and not in a layout saved before it: it goes last, as drawn.
+          const order = current.length
+            ? [...current, ...columnIds.filter((columnId) => !current.includes(columnId))]
+            : pinnedFirstOrder(columnIds, layout.columnPinning)
           return moveRun(order, movedIds, targetIds, side)
         }),
         /*
@@ -1863,7 +1891,9 @@ export function useDataTable<TData extends RowData>({
    * before a server answers at all.
    */
   const selectableCount =
-    selectableRowCount ?? (grouping.length > 0 ? undefined : matchingRowCount)
+    selectableRowCount ??
+    // A client tree's matching rows are all of them, open or not: a count that moved with a branch was no count.
+    (grouping.length > 0 ? undefined : isServer ? rowCount : table.getFilteredRowModel().flatRows.length)
 
   /*
    * In client mode the total is whatever survived filtering, which only the
@@ -1915,6 +1945,7 @@ export function useDataTable<TData extends RowData>({
   )
 
   const query = useTableQuery({
+    id,
     sorting: layout.sorting,
     filters: layout.filters,
     search,

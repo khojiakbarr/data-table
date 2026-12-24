@@ -18,7 +18,7 @@ export interface HeaderMenuPosition {
   y: number
 }
 
-interface HeaderMenuProps<TData extends RowData> {
+export interface HeaderMenuProps<TData extends RowData> {
   column: Column<DataTableFeatures, TData, unknown>
   position: HeaderMenuPosition
   flags: Required<DataTableFeatureFlags>
@@ -65,9 +65,9 @@ export function HeaderMenu<TData extends RowData>({
    * Placement, dismissal and the initial focus were all written here first and
    * now live in `useMenuSurface`, because the cell menu needs the same four
    * answers and a second copy of them is how two menus come to disagree about
-   * what Escape does. No behaviour changed in the move: this menu passes no
-   * `returnFocusTo`, because the control that opened it — the column's ⋮
-   * button — is still on screen and keeps the focus the shell sends it.
+   * what Escape does. This menu passes no
+   * `returnFocusTo`: pinning its column mounts the header elsewhere, so the
+   * table sends the focus back by column id instead (`closeMenu`, DataTable.tsx).
    */
   const placement = useMenuSurface(ref, { position, onDismiss: onClose })
 

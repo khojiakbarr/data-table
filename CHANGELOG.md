@@ -3,6 +3,56 @@
 Notable changes to `@hojiakbar_dev/data-table`. This file starts at 0.5.0; earlier
 releases are summarised in one line rather than reconstructed.
 
+## 0.21.0
+
+### Changed
+
+- **A group row's id starts with `dt-group:`.** `groupRowId(["received"])` answered `"received"` in quotes and
+  `groupRowId([1])` answered `1` — the id of record 1, so a page holding both drew one row twice and kept the other
+  after a refetch. Only code that writes these ids by hand has to change; `groupRowId` gives the new ones.
+- **Typing a search goes back to the first page when the search settles**, not on each keystroke, so one search is one
+  `onQueryChange`. A search typed on page 6 used to ask for page 1 of the old search first.
+- **The client's default sort compares two values by what they are**, blanks after them all (`sortFn_dt`, exported). A
+  column whose first ten rows were blank came out in no order. A column's own `sortFn` still decides.
+- **Fields have an edge of their own**, `--dt-input-border`, at 3:1 on the table; it was `--dt-border`'s 1.3:1.
+  `--dt-muted-fg` is a shade darker in the light theme, to stay readable on a hovered row.
+
+### Fixed
+
+- **Another `id` starts clean even when React throws a render away** — a transition whose tree suspends. The page, the
+  open rows and an all-matching selection could survive it, and a filter changed the same way could keep a selection
+  that now meant other rows.
+- **An edit stays in the table it was made in.** Under another `id` the last table's edit was drawn over the same row
+  id, and an editor left open committed through the new table's `onCellEdit`.
+- **The second of two quick edits to one cell stays.** The cell fell back to the value before both. And a server that
+  answers with the old value is believed: the edit steps aside.
+- **A server-rendered table hydrates with its stored layout**: stored widths were lost, and a stored hidden column made
+  React throw the server's HTML away.
+- **Page-scoped select-all on a table without paging** took half a minute at 100 000 rows; it is instant.
+- **Select-all in a client tree** counts the same rows whichever branches are open.
+- **A column that arrives with the data can be dragged**, and one that leaves while its menu or filter is open no
+  longer takes the table down.
+- **Reset, and another `id`, ask the server once**: not for the old search on the way.
+- **A server filter that matches nothing** no longer takes its own column off the Filters tab.
+- **A damaged stored layout** — a string, a number, an id pinned twice — is read as far as it makes sense instead of
+  failing on every mount.
+- **The focus is kept**: closing a column's menu returns it to the ⋮ button; Clear, Reset and a focused row scrolled out
+  of the window leave it beside them, not at the top of the page.
+- **Right to left**: a dragged column lands on the side shown, and a closed row's chevron points the way it opens.
+- **The column menu can be opened by touch**: its button is drawn where nothing hovers.
+- **Dark theme**: scrollbars, checkboxes and date fields are dark as well.
+- **A list filter's summary uses the column's `meta.values` labels**; `describeCondition` takes them as a third argument.
+- A group's resize handle answers the arrow keys. A table nested in a row's detail no longer takes the outer one's
+  stripes and loading dim. A drag held over one spot no longer re-renders every row.
+
+### Packaging
+
+- **Types resolve under `node16` and `nodenext`**, where the whole API was silently `any`, and the stylesheets have
+  declarations. The props of every exported component can be named.
+- The bundle is marked `"use client"`, so a Next.js server component can import it, and ships a source map.
+- `useIndeterminate` and `QuickSearch`'s `inputRef` type-check on React 18. CI runs the suite on React 18 and 19, with
+  lint and a check of the package itself.
+
 ## 0.20.5
 
 ### Fixed

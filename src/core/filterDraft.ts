@@ -10,6 +10,7 @@ import {
   type FilterCondition,
   type FilterKind,
   type FilterValue,
+  type FilterValueOption,
   type ListCondition,
   type NumberCondition,
   type TextCondition,
@@ -445,6 +446,11 @@ function operatorLabel(condition: FilterCondition, labels: DataTableLabels): str
   return key === undefined ? condition.op : labels[key.labelKey]
 }
 
+/** The name a column declares for a value, or the value itself. */
+function nameOfValue(value: FilterValue, options: readonly FilterValueOption[]): string {
+  return options.find((option) => option.value === value)?.label ?? String(value)
+}
+
 /**
  * One condition in words, for a collapsed entry in the Filters tab.
  *
@@ -454,9 +460,15 @@ function operatorLabel(condition: FilterCondition, labels: DataTableLabels): str
  *
  * @param condition - The condition to describe.
  * @param labels - The table's labels.
+ * @param options - The column's declared `meta.values`, so a list filter is
+ *   told by the names its user ticked rather than by the values stored for them.
  * @returns A short phrase naming the operator and its value.
  */
-export function describeCondition(condition: FilterCondition, labels: DataTableLabels): string {
+export function describeCondition(
+  condition: FilterCondition,
+  labels: DataTableLabels,
+  options: readonly FilterValueOption[] = [],
+): string {
   const operator = operatorLabel(condition, labels)
   if (condition.op === "blank" || condition.op === "notBlank") return operator
   switch (condition.kind) {
@@ -473,6 +485,6 @@ export function describeCondition(condition: FilterCondition, labels: DataTableL
     case "boolean":
       return "value" in condition && condition.value ? labels.opIsTrue : labels.opIsFalse
     case "list":
-      return `${operator} ${"values" in condition ? condition.values.join(", ") : ""}`
+      return `${operator} ${"values" in condition ? condition.values.map((value) => nameOfValue(value, options)).join(", ") : ""}`
   }
 }

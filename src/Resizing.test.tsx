@@ -273,6 +273,19 @@ describe("resizing", () => {
     expect(Object.keys(latest?.table.state.columnSizing ?? {})).toEqual(["partner", "amount"])
   })
 
+  it("shares a keyboard step among a group's leaves as a drag does", () => {
+    const Table = makeTable({ columns: grouped })
+    const { container } = render(<Table />)
+
+    // 300 wide, +10: a thirtieth of each leaf's own width.
+    fireEvent.keyDown(handleFor(/document: resize column/i), { key: "ArrowRight" })
+
+    const widths = colWidths(container).map((width) => Number.parseFloat(width ?? ""))
+    expect(widths[0]).toBe(100)
+    expect(widths[1]).toBeCloseTo(206.67, 1)
+    expect(widths[2]).toBeCloseTo(103.33, 1)
+  })
+
   it("widens by a step from the keyboard, and shrinks no further than the minimum", () => {
     const Table = makeTable({ minColumnWidth: 180 })
     const { container } = render(<Table />)

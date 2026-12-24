@@ -5,6 +5,7 @@ import type { CellEditing } from "../core/useCellEditing"
 import { renderedLeafColumns } from "../core/pinning"
 import { rowNumberAt } from "../core/rowNumbers"
 import { isTimelineColumn } from "../core/timeline"
+import { useFocusFallback } from "../core/useFocusFallback"
 import { useRowVirtualizer } from "../core/useRowVirtualizer"
 import { displayItemKey } from "../core/virtualRows"
 import type { DataTableFeatures, DataTableInstance } from "../useDataTable"
@@ -140,6 +141,9 @@ export function TableBody<TData extends RowData>({
     if (!rendered) editing.abandon(open.cell)
   }, [items, editing])
 
+  // A focused row that scrolls out of the window, or leaves with a refetch, leaves the focus on the rows' own scroller.
+  const keepsFocus = useFocusFallback(() => viewportRef.current)
+
   /*
    * A page that starts INSIDE an open group, whose header was on the page
    * before. The server says so with `startPath`, and without this the user
@@ -197,7 +201,7 @@ export function TableBody<TData extends RowData>({
         }
 
   return (
-    <tbody>
+    <tbody {...keepsFocus}>
       {continuation ? (
         <tr className="dt-tr dt-group-row dt-group-continued" role="presentation">
           {/*

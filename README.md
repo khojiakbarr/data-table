@@ -21,7 +21,7 @@ and reordering · virtualised rows · per-user persisted layout · a token-drive
 [![Types: included](https://img.shields.io/badge/types-included-2f6feb.svg)](#api)
 [![React 18 · 19](https://img.shields.io/badge/react-18%20%C2%B7%2019-2f6feb.svg)](#requirements)
 
-### [→ Open the live playground](https://khojiakbarr.github.io/data-table/)
+### [→ Open the live playground](https://khojiakbarr.github.io/data-table/) · [Read the docs](https://khojiakbarr.github.io/data-table/docs.html)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/khojiakbarr/data-table/main/docs/media/hero.png">
@@ -59,10 +59,20 @@ npm i @hojiakbar_dev/data-table @tanstack/react-table @tanstack/react-virtual
 </details>
 
 ```tsx
-import { DataTable, useDataTable, localStorageLayout } from "@hojiakbar_dev/data-table"
+import { createColumnHelper } from "@tanstack/react-table"
+import { DataTable, localStorageLayout, useDataTable, type DataTableFeatures } from "@hojiakbar_dev/data-table"
 import "@hojiakbar_dev/data-table/styles.css"
 
-function Receipts({ data, columns }) {
+interface Receipt { id: string; code: string; amount: number; status: string }
+
+const column = createColumnHelper<DataTableFeatures, Receipt>()
+const columns = [                // outside the component, or memoised
+  column.accessor("code", { header: "Code" }),
+  column.accessor("amount", { header: "Amount" }),
+  column.accessor("status", { header: "Status" }),
+]
+
+function Receipts({ data }: { data: Receipt[] }) {
   const table = useDataTable({
     id: "receipts",              // required — see "Two tables on one page"
     data,
@@ -85,7 +95,7 @@ function Receipts({ data, columns }) {
 | **Pin columns** | To the start edge, the end edge, or both. Pinned columns stay put while the rest scrolls, with a shadow marking the seam. |
 | **Resize columns** | Drag the right edge of a header; double-click it to fit the column to its content. A group header's edge resizes every column under it. Columns are never stretched to fill the container. |
 | **Reorder columns** | Drag a header onto another; the column it will land on is outlined. Also from the keyboard, in the **Columns** panel. |
-| **Sort** | Click a header: ascending, descending, off. Multi-sort shows its position. |
+| **Sort** | Click a header: ascending, descending, off. Multi-sort shows its position. On the client, values are compared by what they are — text with its numbers in order, dates by time — and blanks come after them all; a column's own `sortFn` overrides it. |
 | **Quick search** | One box over every searchable column. Every token must appear somewhere on the row; different tokens may match different columns. |
 | **Filter columns** | Text, number, date, boolean and values-list filters, from the header menu or the side panel's Filters tab. Each one is published as an explicit operator a backend can translate. |
 | **Hide columns** | From the **Columns** panel. |
@@ -189,10 +199,11 @@ a totals query of its own — widens its fitted column when it arrives, and neve
 are not fitted.
 
 **Keyboard.** With a resize handle focused, ← and → change the width by 10px,
-Shift-← and Shift-→ by 50px, Enter fits the column.
+Shift-← and Shift-→ by 50px, Enter fits the column. On a group's handle the step is
+shared by the columns under it, as a drag of the same edge shares it.
 
 **Right-to-left.** Pass `direction: "rtl"` to the hook so a drag away from the
-column widens it there too.
+column widens it there too, and a column dropped on another lands on the side you see.
 
 ---
 
@@ -359,7 +370,9 @@ answered yet, not that the answer was empty.
 ### Filters on the wire
 
 A filter is not a client-side trick that happens to work remotely: it is a value
-you hand to your backend and translate into SQL without interpreting anything.
+you hand to your backend and translate into SQL without interpreting anything. Your
+endpoint still cannot trust it — anyone can send a request by hand — so look each `field`
+up in a list of your own before it becomes a column name, and pass each value as a parameter.
 
 ```json
 {
@@ -732,7 +745,8 @@ a target that took a drop and did nothing would be worse still.
 
 **In the table**, a grouped column leaves the body and its slot becomes the
 group column, holding the chevron, the value and the count — `received
-(25 000)` — with a mark in its header. It keeps its header, so sorting it
+(25 000)` — with a mark in its header. A key that is a code rather than a name is drawn through
+`meta: { groupLabel: (value) => string }`. It keeps its header, so sorting it
 still reorders that level. Nesting a second level hides that column's own
 slot; removing the grouping puts every column back exactly where it was,
 because the derived visibility never touches the layout the user arranged.
@@ -837,8 +851,9 @@ removes itself while somebody is reading it.
 
 After a successful write a server-mode host usually refetches. The optimistic
 value stands until that answer arrives and then steps aside for it, whatever it
-says — including a value the server normalised into something else. Nothing
-fights.
+says — including a value the server normalised into something else, or back into
+what it was. Nothing fights, and of two quick edits to one cell the second is the
+one that stays. An edit belongs to its table: another `id` starts with none.
 
 `previous` is the value the cell held **when the editor opened**, not one read
 back at commit time, so a refetch in between cannot rewrite what the edit was
@@ -1105,8 +1120,8 @@ Two slots, one at each edge:
 ```tsx
 <DataTable
   instance={table}
-  toolbarContent={<ViewPicker />}                       {/* beside the search */}
-  toolbarActions={<button onClick={exportRows}>Export</button>}  {/* far right */}
+  toolbarContent={<ViewPicker />} // beside the search
+  toolbarActions={<button onClick={exportRows}>Export</button>} // far right
 />
 ```
 
@@ -1665,10 +1680,15 @@ const serverLayout: LayoutStorage = {
 }
 ```
 
-`load` is called once when the table mounts, so it must be synchronous — fetch layouts
+`load` is called once when the table mounts, and again for each new `id`, so it must be synchronous — fetch layouts
 alongside the rest of your page data and read them from your cache here. `save` is
 called only after the user changes something, a short while after the last change —
 never on mount, and never on every frame of a drag.
+
+**Server rendering.** The server has no stored layout, so its HTML shows the declared one, and
+the browser draws the same while it hydrates; the stored layout is read right after. When that
+layout sorts or filters, `onQueryChange` hears both questions, the stored one last. An application
+rendered only in the browser reads it in its first render. The package is marked `"use client"`: import it from a server component as it is.
 
 **Columns that disappear.** When you remove a column from the code, stored layouts still
 mention it. Those references are dropped on load, and columns added since are appended, so
@@ -1744,6 +1764,7 @@ want that cell to end up with rather than expecting the layers to add.
 |---|---|
 | `--dt-bg` `--dt-fg` `--dt-muted-fg` | Surface and text |
 | `--dt-border` `--dt-radius` | Edges |
+| `--dt-input-border` | Edge of a field — search, page number, filter and cell editors (needs 3:1) |
 | `--dt-header-bg` `--dt-header-fg` `--dt-header-height` | Header row |
 | `--dt-row-hover` `--dt-row-stripe` `--dt-row-height` | Body rows |
 | `--dt-accent` | Fill: focus ring, resize handle, drop indicator, pin badge (needs 3:1) |
@@ -1949,6 +1970,7 @@ hand-written object all compile and no host needs MUI installed to typecheck.
 | `--dt-fg` `--dt-muted-fg` | `palette.text.primary` / `.secondary` | |
 | `--dt-header-fg` | `palette.text.secondary` | a header label is quieter body text, not a heading |
 | `--dt-border` `--dt-resize-handle` | `palette.divider` | |
+| `--dt-input-border` | 46% of black or white over `--dt-bg` | a field's edge needs 3:1, which MUI's own outline does not reach |
 | `--dt-accent` | `palette.primary.main` | |
 | `--dt-accent-fg` | `palette.primary.contrastText` | what that field is for — text printed *on* the accent |
 | `--dt-accent-text` | `palette.primary.main` | unchanged: `primary.main` is already what MUI prints as text on a surface (`Link`, a text `Button`) |
@@ -2225,6 +2247,7 @@ to a docked bar, the component did not change.
 | `canExpand` | `(row: TData) => boolean` | all rows | Which rows may open a detail panel. |
 | `mode` | `"client" \| "server"` | `"client"` | `"server"`: `data` is one page, already sorted; the table only describes what it wants. |
 | `rowCount` | `number` | — | Total rows across all pages. Server mode only; undefined until known. |
+| `selectableRowCount` | `number` | `rowCount`; every matching row on the client | What select-all counts, when that is not `rowCount` — records rather than rows while grouped. See [Row selection](#row-selection). |
 | `unfilteredTotal` | `number` | — | Rows before the active filter and search narrowed them, for the status bar's "X of Y". Server mode only; optional, undefined until answered. See [Status bar](#status-bar). |
 | `pagination` | `boolean \| "external" \| PaginationOptions` | off (client) / on (server) | `{ pageSize?, pageSizeOptions? }`; `"external"` when your own pager pages the rows. See [Server-side data](#server-side-data). |
 | `filtering` | `boolean \| FilteringOptions` | on | `{ debounceMs?, persist?, searchFields?, loadValues? }`. `false` turns filtering off. |
@@ -2237,7 +2260,11 @@ to a docked bar, the component did not change.
 | `heightVersion` | `string \| number` | — | Changes when `getRowHeight` starts answering differently, for a change too narrow for the table to sample. See [Large data](#large-data). |
 | `timeline` | `TimelineOptions` | — | A time scale after the columns — a Gantt. `{ start, end, zoom, getItems, dayWidth?, markers?, scrollTo?, onItemClick? }`. See [Timeline (Gantt)](#timeline-gantt). |
 
-Returns `{ table, id, flags, bounds, reorderColumn, resetLayout, isCustomised, expanded, mode, query, pagination, filtering, grouping, selection, tableHeight, rowHeight, getRowHeight, heightVersion, timeline }`.
+Returns `{ table, id, flags, bounds, reorderColumn, resetLayout, isCustomised, expanded, mode, query, pagination, filtering, grouping, selection, tableHeight, rowHeight, getRowHeight, heightVersion, timeline, fittedSizing, setFittedSizing, hasRowId }`.
+
+`fittedSizing` and `setFittedSizing` hold the widths [`fitColumnsOnLoad`](#column-widths) measured, apart from the widths
+a user chose; `hasRowId` says whether the host passed `getRowId`. A shell of your own needs the three to fit columns and
+to scroll cards on.
 
 `timeline` is `{ options, scale }` — this render's options and the scale they make — or undefined without one; see [Timeline (Gantt)](#timeline-gantt).
 
@@ -2252,6 +2279,8 @@ Returns `{ table, id, flags, bounds, reorderColumn, resetLayout, isCustomised, e
 | `instance` | `DataTableInstance` | — | **Required.** From `useDataTable`. |
 | `layout` | `"table" \| "cards" \| "auto"` | `"table"` | Rows as a table, as cards, or as cards while the table is narrower than `cardBreakpoint`. See [Cards on a narrow screen](#cards-on-a-narrow-screen). |
 | `cardBreakpoint` | `number` | `640` | The width, px, below which `layout="auto"` draws cards. |
+| `infiniteCards` | `boolean` | `true` | Cards ask for the next page as the end of the list comes near, instead of turning pages. |
+| `filtersPanel` | `FiltersPanelSlot` | — | Your own filters in the Filters tab. See [Your own filters](#your-own-filters-in-the-filters-tab). |
 | `fitColumnsOnLoad` | `boolean \| { maxGrowth?: number }` | `false` | Fit the columns to the first rows drawn, once, at most `maxGrowth` (2) times their `size`. The table's default widths, never a change to reset. See [Column widths](#column-widths). |
 | `striped` | `boolean` | `false` | |
 | `height` | `number \| string` | auto | Fixed height for the whole table, toolbar included; header and pinned columns stay put while the rows scroll. Virtualisation needs this, or a height on an ancestor — see [Large data](#large-data). |
@@ -2296,7 +2325,10 @@ Returns `{ table, id, flags, bounds, reorderColumn, resetLayout, isCustomised, e
   is furniture and using the table is not a request to dismiss it. A floating `<ColumnPanel>`
   still closes on `Escape` and on an outside click.
 - The per-column menu opens from a button as well as from right-click, and is reachable
-  by keyboard; it closes on `Escape`.
+  by keyboard; it closes on `Escape` and hands the focus back to the button, wherever its column
+  has gone. On a touch screen, where nothing hovers, the button is always drawn.
+- A control that takes itself away — **Clear**, **Reset**, a row scrolled out of the rendered
+  window — leaves the focus beside it rather than at the top of the page.
 - The quick-search box announces its result count politely and never takes focus.
 - The header menu's **Filter…** item opens a popover rather than putting form controls inside a
   `role="menu"`, which would be invalid. The popover is a labelled `role="dialog"`, keeps `Tab`
@@ -2356,7 +2388,9 @@ pnpm install
 pnpm dev          # the playground, on http://localhost:5199
 pnpm test         # the suite
 pnpm typecheck
+pnpm lint
 pnpm build        # the library, into dist/
+pnpm check:package  # what npm would ship: the exports map, and types under node16 and a bundler
 pnpm build:demo   # the playground as a static site, into demo-dist/
 ```
 
@@ -2385,7 +2419,7 @@ git push --follow-tags
 ```
 
 The release workflow then checks that the tag and `package.json` agree, runs the
-typecheck, the suite and the build, and publishes.
+typecheck, the suite, the build and the package check, and publishes.
 
 **No npm token is stored anywhere.** Publishing uses npm's
 [trusted publishing](https://docs.npmjs.com/trusted-publishers/): GitHub Actions mints a
@@ -2401,8 +2435,12 @@ repository and `release.yml`.
 
 ## Requirements
 
-React 18 or 19, and `@tanstack/react-table` v9 and `@tanstack/react-virtual` v3
-as peer dependencies.
+React 18 or 19, and `@tanstack/react-table` 9 and `@tanstack/react-virtual` 3.14 or later
+as peer dependencies. The package is ESM, for bundlers and for TypeScript's `bundler`,
+`node16` and `nodenext` resolution.
+
+See [CONTRIBUTING](https://github.com/khojiakbarr/data-table/blob/main/CONTRIBUTING.md) to work on it and
+[SECURITY](https://github.com/khojiakbarr/data-table/blob/main/SECURITY.md) to report a vulnerability.
 
 ## Licence
 

@@ -94,9 +94,9 @@ export function useReceiptsQuery(query: TableQuery | undefined): ReceiptsQueryRe
      * `failNext` is read once when the request starts (captured into
      * `shouldFail`) — re-running on every change would refetch the current
      * page for no reason. `attempt` is the deliberate re-run trigger `retry`
-     * bumps. This repository has no eslint installed, so there is no
-     * react-hooks/exhaustive-deps rule to satisfy here.
+     * bumps.
      */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `failNext` is read once per request, as above
   }, [query, attempt])
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])

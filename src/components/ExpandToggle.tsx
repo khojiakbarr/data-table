@@ -7,7 +7,7 @@
  * that is not really a column.
  */
 
-interface ExpandToggleProps {
+export interface ExpandToggleProps {
   expanded: boolean
   /** Nesting level; each one indents the toggle. */
   depth: number

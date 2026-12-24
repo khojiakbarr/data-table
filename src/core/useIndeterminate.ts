@@ -1,5 +1,15 @@
-import { useRef, type RefObject } from "react"
+import { useRef } from "react"
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect"
+
+/**
+ * A ref to an `<input>`, whichever React types the host has.
+ *
+ * React 18 and 19 disagree on whether the `null` belongs inside `RefObject`'s
+ * type argument, so a ref named by either one does not fit the other's `ref`.
+ */
+export interface InputRef {
+  current: HTMLInputElement | null
+}
 
 /**
  * A ref for a checkbox that has to render the third state.
@@ -22,7 +32,7 @@ import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect"
  * const boxRef = useIndeterminate(someButNotAll)
  * return <input ref={boxRef} type="checkbox" checked={all} />
  */
-export function useIndeterminate(indeterminate: boolean): RefObject<HTMLInputElement | null> {
+export function useIndeterminate(indeterminate: boolean): InputRef {
   const boxRef = useRef<HTMLInputElement>(null)
   useIsomorphicLayoutEffect(() => {
     if (boxRef.current) boxRef.current.indeterminate = indeterminate

@@ -12,7 +12,7 @@ import type { DataTableLabels } from "../types"
 import { ExpandToggle } from "./ExpandToggle"
 import { TimelineBodyCell } from "./TimelineCell"
 
-interface GroupBodyRowProps<TData extends RowData> {
+export interface GroupBodyRowProps<TData extends RowData> {
   /** The table row wrapping the group header, for its cells and its id. */
   row: Row<DataTableFeatures, TData>
   /** The group itself: its key path and how many records are under it. */

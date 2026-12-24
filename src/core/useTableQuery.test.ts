@@ -22,6 +22,7 @@ describe("useTableQuery", () => {
      */
     const onQueryChange = vi.fn<(query: TableQuery) => void>()
     const { result, rerender } = setup({
+      id: "t",
       sorting: [{ id: "name", desc: false }],
       filters: [],
       search: null,
@@ -34,6 +35,7 @@ describe("useTableQuery", () => {
     const first = result.current
 
     rerender({
+      id: "t",
       sorting: [{ id: "name", desc: false }], // new array, same contents
       filters: [],
       search: null,
@@ -50,6 +52,7 @@ describe("useTableQuery", () => {
   it("does not re-announce the query when its identity was preserved", () => {
     const onQueryChange = vi.fn<(query: TableQuery) => void>()
     const { rerender } = setup({
+      id: "t",
       sorting: [],
       filters: [],
       search: null,
@@ -62,7 +65,7 @@ describe("useTableQuery", () => {
     expect(onQueryChange).toHaveBeenCalledTimes(1)
 
     act(() => {
-      rerender({ sorting: [], filters: [], search: null, grouping: [], expanded: [], pageIndex: 0, pageSize: 50, onQueryChange }) // new array, same contents
+      rerender({ id: "t", sorting: [], filters: [], search: null, grouping: [], expanded: [], pageIndex: 0, pageSize: 50, onQueryChange }) // new array, same contents
     })
 
     // A discarded-memo-shaped rebuild must not read as a second request.
@@ -72,6 +75,7 @@ describe("useTableQuery", () => {
   it("still produces a new identity, and re-announces, when the query actually changed", () => {
     const onQueryChange = vi.fn<(query: TableQuery) => void>()
     const { result, rerender } = setup({
+      id: "t",
       sorting: [],
       filters: [],
       search: null,
@@ -84,7 +88,7 @@ describe("useTableQuery", () => {
     const first = result.current
 
     act(() => {
-      rerender({ sorting: [], filters: [], search: null, grouping: [], expanded: [], pageIndex: 1, pageSize: 50, onQueryChange })
+      rerender({ id: "t", sorting: [], filters: [], search: null, grouping: [], expanded: [], pageIndex: 1, pageSize: 50, onQueryChange })
     })
 
     expect(result.current).not.toBe(first)

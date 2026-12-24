@@ -298,4 +298,13 @@ describe("pruneLayout — filters", () => {
     expect(() => pruneLayout({ filters: damagedFilters }, ["a"], kinds)).not.toThrow()
     expect(pruneLayout({ filters: damagedFilters }, ["a"], kinds).filters).toEqual([])
   })
+
+  it.each([["a string", "oops"], ["a number", 7], ["null", null]])("reads %s in place of a layout as none", (_name, stored) => {
+    expect(pruneLayout(stored as unknown as Partial<TableLayout>, ["a"])).toEqual({})
+  })
+
+  it("keeps an id pinned twice once, on the side it is named first", () => {
+    const stored = { columnPinning: { start: ["a", "a", "b"], end: ["b", "c", "c"] } }
+    expect(pruneLayout(stored, ["a", "b", "c"]).columnPinning).toEqual({ start: ["a", "b"], end: ["c"] })
+  })
 })

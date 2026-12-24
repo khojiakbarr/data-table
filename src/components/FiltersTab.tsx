@@ -180,7 +180,7 @@ export function FiltersTab<TData extends RowData>({
                       <span className="dt-filter-badge">{labels.hiddenColumn}</span>
                     )}
                     {condition ? (
-                      <span className="dt-filter-summary">{describeCondition(condition, labels)}</span>
+                      <span className="dt-filter-summary">{describeCondition(condition, labels, column.columnDef.meta?.values)}</span>
                     ) : null}
                   </button>
 

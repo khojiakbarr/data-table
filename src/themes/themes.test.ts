@@ -184,7 +184,7 @@ describe("base stylesheet token extraction", () => {
   // preset tests below passing vacuously with an empty token list.
   it("finds the base tokens", () => {
     expect(baseTokens.length).toBeGreaterThan(0)
-    expect(new Set(baseTokens).size).toBe(55)
+    expect(new Set(baseTokens).size).toBe(56)
   })
 
   it("matches digit-suffixed token names", () => {

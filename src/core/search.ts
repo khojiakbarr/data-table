@@ -258,7 +258,7 @@ interface SearchableTable {
 }
 
 /** One row plus the table it belongs to: everything the search predicate reads. */
-interface SearchableRow {
+export interface SearchableRow {
   table: SearchableTable
   getValue: (columnId: string) => unknown
 }

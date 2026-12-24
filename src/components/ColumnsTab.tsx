@@ -17,6 +17,7 @@ import { isRowNumberColumn } from "../core/rowNumbers"
 import { isSelectionColumn } from "../core/selection"
 import { isTimelineColumn } from "../core/timeline"
 import { reachableRange, type DropSide } from "../core/reorder"
+import { useFocusFallback } from "../core/useFocusFallback"
 import { useDropSlot } from "../core/useDropSlot"
 import { useIsomorphicLayoutEffect } from "../core/useIsomorphicLayoutEffect"
 import type { DataTableFeatures, DataTableInstance } from "../useDataTable"
@@ -69,6 +70,9 @@ export function ColumnsTab<TData extends RowData>({
   draggedColumnId,
 }: ColumnsTabProps<TData>) {
   const { table, flags, resetLayout, isCustomised, filtering } = instance
+  const showAllRef = useRef<HTMLButtonElement>(null)
+  // "Reset" is gone once there is nothing left to reset.
+  const keepsFocus = useFocusFallback(() => showAllRef.current)
 
   /*
    * Listed in render order, not `getAllLeafColumns()` order — the latter puts
@@ -560,11 +564,12 @@ export function ColumnsTab<TData extends RowData>({
 
   return (
     <>
-      <div className="dt-panel-head">
+      <div className="dt-panel-head" {...keepsFocus}>
         <span>{labels.columnsTitle}</span>
         <span className="dt-spacer" />
         <button
           type="button"
+          ref={showAllRef}
           className="dt-link"
           onClick={() => table.toggleAllColumnsVisible(true)}
         >

@@ -54,7 +54,7 @@ const KEY_COARSE_STEP_PX = 50
  */
 export const MENU_TRIGGER_MIN_COLUMN_WIDTH = 50
 
-interface HeaderCellProps<TData extends RowData> {
+export interface HeaderCellProps<TData extends RowData> {
   header: Header<DataTableFeatures, TData, unknown>
   flags: Required<DataTableFeatureFlags>
   labels: DataTableLabels
@@ -245,6 +245,9 @@ export function HeaderCell<TData extends RowData>({
    * because a cell that refuses draws no slot, and a slot on a cell the drop
    * would ignore promises a move that never happens.
    */
+  /** Which way the columns run, as `useDataTable`'s `direction` says. */
+  const isRtl = column.table.options.columnResizeDirection === "rtl"
+
   const canDropHere = (): boolean => {
     if (!canDrag || drop.draggedId === null) return false
     const dragged = column.table.getColumn(drop.draggedId)
@@ -262,13 +265,13 @@ export function HeaderCell<TData extends RowData>({
     event.preventDefault()
     event.dataTransfer.dropEffect = "move"
     // State here drives the slot only; the drop reads the event again.
-    drop.over(column.id, dropSideAt(event.clientX, event.currentTarget.getBoundingClientRect()))
+    drop.over(column.id, dropSideAt(event.clientX, event.currentTarget.getBoundingClientRect(), isRtl))
   }
 
   const handleDrop = (event: DragEvent<HTMLTableCellElement>) => {
     event.preventDefault()
     const draggedId = event.dataTransfer.getData("text/plain")
-    const side = dropSideAt(event.clientX, event.currentTarget.getBoundingClientRect())
+    const side = dropSideAt(event.clientX, event.currentTarget.getBoundingClientRect(), isRtl)
     drop.end()
     // The same (target, side) the slot was resolved from, so the column lands
     // in the slot the user was looking at — see `dropSlotId`.
@@ -311,17 +314,20 @@ export function HeaderCell<TData extends RowData>({
       fit()
       return
     }
-    if (isGroup) return
     // "Outward" is the direction the handle sits on: right in LTR, left in RTL.
-    const rtl = column.table.options.columnResizeDirection === "rtl"
-    const outward = rtl ? "ArrowLeft" : "ArrowRight"
-    const inward = rtl ? "ArrowRight" : "ArrowLeft"
+    const outward = isRtl ? "ArrowLeft" : "ArrowRight"
+    const inward = isRtl ? "ArrowRight" : "ArrowLeft"
     const step = event.shiftKey ? KEY_COARSE_STEP_PX : KEY_STEP_PX
     const delta = event.key === outward ? step : event.key === inward ? -step : 0
     if (delta === 0) return
     event.preventDefault()
-    const width = clampColumnWidth(column, column.getSize() + delta)
-    column.table.setColumnSizing((previous) => ({ ...previous, [column.id]: width }))
+    // A group's step is shared by its columns in proportion, as dragging its edge shares it.
+    const leaves = leafColumnsOf(header)
+    const total = leaves.reduce((sum, leaf) => sum + leaf.getSize(), 0)
+    const widths = Object.fromEntries(
+      leaves.map((leaf) => [leaf.id, clampColumnWidth(leaf, leaf.getSize() + (delta * leaf.getSize()) / total)]),
+    )
+    column.table.setColumnSizing((previous) => ({ ...previous, ...widths }))
   }
 
   /*

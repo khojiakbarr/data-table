@@ -240,8 +240,8 @@ describe("row tones vs. row states", () => {
   })
 
   it("lets a hovered row say so: the hover rule comes after the tones and ties their weight", () => {
-    const strong = baseStylesheet.indexOf('.dt-striped .dt-tr[data-dt-tone="strong"] .dt-td')
-    const soft = baseStylesheet.indexOf('.dt-striped .dt-tr[data-dt-tone="soft"] .dt-td')
+    const strong = baseStylesheet.indexOf('.dt-striped > :where(tbody) > .dt-tr[data-dt-tone="strong"] > .dt-td')
+    const soft = baseStylesheet.indexOf('.dt-striped > :where(tbody) > .dt-tr[data-dt-tone="soft"] > .dt-td')
     const hover = baseStylesheet.indexOf(".dt-tr[data-dt-tone]:hover .dt-td")
     expect(Math.min(strong, soft, hover)).toBeGreaterThan(-1)
     expect(hover).toBeGreaterThan(Math.max(strong, soft))

@@ -398,7 +398,7 @@ function useLoadedValues<TData extends RowData>(
       // on top of a faster second one.
       controller.abort()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadValues is read from
+    // `loadValues` is not a dependency: it is read from
     // loadValuesRef.current on purpose (see the JSDoc above); naming it here would
     // reintroduce the refetch-on-every-host-render bug this ref exists to fix.
   }, [enabled, columnId, search, attempt])

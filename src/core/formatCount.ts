@@ -13,10 +13,10 @@
  * @returns The grouped digits, or "…" for undefined.
  *
  * @example
- * formatCount(1000) // "1 000"
+ * formatCount(1000) // "1\u202f000"
  * formatCount(undefined) // "…"
  */
 export function formatCount(count: number | undefined): string {
   if (count === undefined) return "…"
-  return count.toLocaleString("en-US").replace(/,/g, " ")
+  return count.toLocaleString("en-US").replace(/,/g, "\u202f")
 }

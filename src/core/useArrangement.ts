@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react"
 import type { Updater } from "@tanstack/react-table"
+import { useIsHydrated } from "./useIsHydrated"
 import { pruneFilters, type FilterKind } from "./filters"
 import { pruneExpanded, pruneGrouping } from "./grouping"
 import { pruneLayout } from "./persistence"
@@ -96,7 +97,7 @@ interface Arrangement {
    */
   natural: TableLayout
   /** The table id this was read for: another id is another table, read afresh. */
-  loadedFor: string
+  loadedFor: string | null
 }
 
 /** What {@link useArrangement} needs to load, prune and persist a layout. */
@@ -159,8 +160,15 @@ export function useArrangement({
   // "natural order" when empty, and seeding it is how grouped tables break:
   // the ordering feature matches leaf ids, so a seeded list containing group
   // ids silently reorders every column that is not in it.
+  //
+  // Not read at all while the server renders or its HTML is hydrated: the
+  // server has no storage, so the first browser render must not have one
+  // either. Hydration does not repair a differing width, and a hidden column
+  // made React throw the server's table away.
+  const isHydrated = useIsHydrated()
+  const loadKey = isHydrated ? id : null
   const load = (): Arrangement =>
-    loadArrangement({ id, store, initialLayout, columnIds, filterKinds, filteringEnabled, keepFilters })
+    loadArrangement({ id, isStored: isHydrated, store, initialLayout, columnIds, filterKinds, filteringEnabled, keepFilters })
   const [loaded, setArrangement] = useState<Arrangement>(load)
   const initialRef = useRef(initialLayout)
   /*
@@ -171,7 +179,7 @@ export function useArrangement({
    * frame draws one table's columns under the other's id.
    */
   let arrangement = loaded
-  if (loaded.loadedFor !== id) {
+  if (loaded.loadedFor !== loadKey) {
     arrangement = load()
     initialRef.current = initialLayout
     setArrangement(arrangement)
@@ -440,6 +448,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** What {@link loadArrangement} reads a table's layout from. */
 interface LoadArrangementOptions {
   id: string
+  /** Whether storage may be read yet; until it may, the table starts from its declared layout. */
+  isStored: boolean
   store: LayoutStorage
   initialLayout: Partial<TableLayout> | undefined
   columnIds: readonly string[]
@@ -458,6 +468,7 @@ interface LoadArrangementOptions {
  */
 function loadArrangement({
   id,
+  isStored,
   store,
   initialLayout,
   columnIds,
@@ -465,7 +476,7 @@ function loadArrangement({
   filteringEnabled,
   keepFilters,
 }: LoadArrangementOptions): Arrangement {
-  const stored = store.load(id)
+  const stored = isStored ? store.load(id) : null
 
   const seeded = seedLayout(initialLayout, columnIds, filterKinds, filteringEnabled)
   const storedOrEmpty = stored ?? {}
@@ -511,7 +522,7 @@ function loadArrangement({
     isCustomised: isArranged(layout, naturalLayout),
     hasUnsavedChanges: false,
     natural: naturalLayout,
-    loadedFor: id,
+    loadedFor: isStored ? id : null,
   }
 }
 

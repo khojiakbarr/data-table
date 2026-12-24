@@ -1,10 +1,11 @@
 import type { RowData } from "@tanstack/react-table"
-import { useRef, type RefObject } from "react"
+import { useRef } from "react"
+import type { InputRef } from "../core/useIndeterminate"
 import { useAnsweredQuery } from "../core/useAnsweredQuery"
 import type { DataTableInstance } from "../useDataTable"
 import type { DataTableLabels } from "../types"
 
-interface QuickSearchProps<TData extends RowData> {
+export interface QuickSearchProps<TData extends RowData> {
   instance: DataTableInstance<TData>
   labels: DataTableLabels
   /**
@@ -19,7 +20,7 @@ interface QuickSearchProps<TData extends RowData> {
    * button unmounts the instant the rows come back and has nowhere else of
    * its own to send focus.
    */
-  inputRef?: RefObject<HTMLInputElement | null> | undefined
+  inputRef?: InputRef | undefined
 }
 
 /**

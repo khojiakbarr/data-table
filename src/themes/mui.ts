@@ -61,7 +61,7 @@ const DEFAULTS = {
   light: {
     bg: "#ffffff",
     fg: "#18181b",
-    mutedFg: "#71717a",
+    mutedFg: "#6b6b74",
     border: "#e4e4e7",
     headerBg: "#fafafa",
     headerFg: "#52525b",
@@ -113,6 +113,9 @@ const SELECTED_OPACITY_FALLBACK = 0.08
  * selected as the *stronger* of its two and borrowing it would invert that.
  */
 const HEADER_TINT_OF_HOVER = 0.5
+
+/** A field's edge is all that says "type here", so it needs 3:1 on the surface; MUI's own 0.23 is under 2:1. */
+const INPUT_BORDER_TINT = 0.46
 const STRIPE_TINT_OF_HOVER = 0.25
 
 /**
@@ -262,6 +265,7 @@ export function muiTokens(theme: MuiThemeInput): TokenStyle {
     "--dt-fg": stringOr(palette?.text?.primary, base.fg),
     "--dt-muted-fg": stringOr(palette?.text?.secondary, base.mutedFg),
     "--dt-border": stringOr(palette?.divider, base.border),
+    "--dt-input-border": tint(base.neutral, INPUT_BORDER_TINT),
     "--dt-radius": lengthOr(theme?.shape?.borderRadius, RADIUS_FALLBACK),
 
     "--dt-header-bg": page === surface ? tint(base.neutral, hoverOpacity * HEADER_TINT_OF_HOVER) : page,
